@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Sora", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #080d18;        /* primary dark background */
+  --color-ink-800: #0d1526;
+  --color-ink-700: #141f36;
+  --color-ink-600: #1e2b47;
+  --color-brand: #168bff;      /* primary accent */
+  --color-brand-600: #0f74db;
+  --color-brand-300: #6fb8ff;
+  --color-brand-50: #eaf4ff;
+  --color-deep: #0b4c91;       /* secondary accent */
+  --color-mist: #f4f7fb;
+
+  --radius-card: 1.25rem;
+  --shadow-glow: 0 10px 40px -10px rgb(22 139 255 / 0.45);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-white text-ink font-sans antialiased; }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .container-fw { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .bg-hero {
+    background:
+      radial-gradient(60rem 30rem at 85% -10%, rgb(22 139 255 / 0.28), transparent 60%),
+      radial-gradient(40rem 25rem at -10% 110%, rgb(11 76 145 / 0.35), transparent 60%),
+      #080d18;
+  }
+  .text-gradient { @apply bg-gradient-to-r from-white via-brand-300 to-brand bg-clip-text text-transparent; }
+  .card { @apply rounded-[var(--radius-card)] border border-slate-200 bg-white p-6 shadow-sm; }
+  .card-dark { @apply rounded-[var(--radius-card)] border border-white/10 bg-white/[0.04] p-6 backdrop-blur; }
+  .input {
+    @apply block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-slate-400
+      transition focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15 disabled:bg-slate-100;
+  }
+  .input-error { @apply border-red-500 focus:border-red-500 focus:ring-red-500/15; }
+  .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .prose-fw h2 { @apply mt-8 mb-3 text-xl font-semibold text-ink; }
+  .prose-fw h3 { @apply mt-6 mb-2 text-lg font-semibold text-ink; }
+  .prose-fw p, .prose-fw li { @apply leading-relaxed text-slate-700; }
+  .prose-fw p { @apply mb-4; }
+  .prose-fw ul { @apply mb-4 list-disc space-y-1 pl-6; }
+  .prose-fw a { @apply text-brand underline underline-offset-2; }
+}
+
+@keyframes fw-fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.animate-fade-up { animation: fw-fade-up 0.6s ease-out both; }
+@keyframes fw-pulse-ring { 0% { transform: scale(0.8); opacity: 0.7; } 100% { transform: scale(1.6); opacity: 0; } }
+.animate-ring { animation: fw-pulse-ring 2.4s ease-out infinite; }

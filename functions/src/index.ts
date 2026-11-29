@@ -17,3 +17,4 @@ export {
   adminUpdateReward,
 } from './admin';
 export { dispatchNotification, dataRetention } from './scheduled';
+export { sitemap } from './seo';

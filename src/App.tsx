@@ -39,6 +39,7 @@ const AdminAreas = lazy(() => import('./pages/admin/ServiceAreas'));
 const AdminSettings = lazy(() => import('./pages/admin/Settings'));
 const AdminTeam = lazy(() => import('./pages/admin/Team'));
 const AdminNotifications = lazy(() => import('./pages/admin/Notifications'));
+const LocationPage = lazy(() => import('./pages/public/LocationPage'));
 const Terms = lazy(() => import('./pages/public/Legal').then((m) => ({ default: m.Terms })));
 
 const s = (el: React.ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
@@ -107,6 +108,7 @@ const router = createBrowserRouter([
           { path: 'ref/:code', element: s(<ReferralLanding />) },
           { path: 'privacy-policy', element: s(<PrivacyPolicy />) },
           { path: 'terms', element: s(<Terms />) },
+          { path: ':slug', element: s(<LocationPage />) },
           { path: '*', element: <NotFound /> },
         ],
       },

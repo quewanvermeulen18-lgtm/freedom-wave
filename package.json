@@ -8,12 +8,12 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "lint": "eslint .",
     "test": "vitest run",
     "dev:emulator": "vite --mode emulator",
     "build:emulator": "tsc -b && vite build --mode emulator",
     "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-freedom-wave --import=./.emulator-data --export-on-exit",
-    "test:rules": "firebase emulators:exec --project demo-freedom-wave --only firestore \"vitest run --config vitest.rules.config.ts\""
+    "test:rules": "firebase emulators:exec --project demo-freedom-wave-rules --only firestore \"vitest run --config vitest.rules.config.ts\"",
+    "test:e2e": "npm run build:emulator && npm --prefix functions run build && firebase emulators:exec --project demo-freedom-wave --only auth,firestore,functions \"node e2e/run.cjs\""
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -24,12 +24,14 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "firebase-tools": "^15.37.0",
+    "playwright": "^1.63.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
     "vite": "^8.4.0",

@@ -1,0 +1,98 @@
+const { chromium } = require('playwright');
+const BASE = 'http://localhost:4173';
+const OUT = process.env.E2E_OUT || require('node:os').tmpdir();
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+  const step = (s) => console.log('STEP', s);
+
+  step('register validation');
+  await p.goto(BASE + '/register');
+  await p.getByRole('button', { name: 'Create account' }).click();
+  console.log('errors shown:', await p.locator('.text-red-600').count());
+
+  step('register');
+  await p.getByLabel('First name').fill('Thandi');
+  await p.getByLabel('Surname').fill('Mokoena');
+  await p.getByLabel('Email address').fill('thandi2@test.co.za');
+  await p.getByLabel('Phone number').fill('082 123 4567');
+  await p.getByLabel('Street address').fill('12 Main Road');
+  await p.getByLabel('Suburb').fill('Florida');
+  await p.getByLabel('City / town').fill('Roodepoort');
+  await p.getByLabel('Postal code').fill('1709');
+  await p.locator('input[autocomplete=new-password]').first().fill('Secret123');
+  await p.getByLabel('Confirm password').fill('Secret123');
+  await p.locator('input[type=checkbox]').first().check();
+  await p.getByRole('button', { name: 'Create account' }).click();
+  await p.waitForURL('**/verify-email', { timeout: 20000 });
+  await p.screenshot({ path: OUT + '/verify.png' });
+
+  step('verify via emulator oob link');
+  const codes = await (await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-freedom-wave/oobCodes')).json();
+  const v = codes.oobCodes.find((c) => c.requestType === 'VERIFY_EMAIL' && c.email === 'thandi2@test.co.za');
+  await fetch(v.oobLink);
+  await p.getByRole('button', { name: "I've verified my email" }).click();
+  await p.waitForURL('**/dashboard', { timeout: 15000 });
+  await p.getByText('Customer ID').waitFor();
+  await p.waitForTimeout(500);
+  console.log('dashboard text:', (await p.locator('main').innerText()).slice(0, 300).replace(/\n/g, ' | '));
+  await p.screenshot({ path: OUT + '/dash.png', fullPage: true });
+
+  step('referral link page');
+  await p.goto(BASE + '/dashboard/referral-link');
+  await p.getByText('Your personal link').waitFor();
+  console.log('wa href:', await p.locator('a', { hasText: 'WhatsApp' }).getAttribute('href'));
+  await p.screenshot({ path: OUT + '/reflink.png', fullPage: true });
+
+  step('profile update');
+  await p.goto(BASE + '/dashboard/profile');
+  await p.getByLabel('Suburb').fill('Witpoortjie');
+  await p.getByRole('button', { name: 'Save changes' }).click();
+  await p.getByText('Your profile has been updated.').waitFor({ timeout: 15000 });
+
+  step('deletion request');
+  await p.goto(BASE + '/dashboard/account');
+  await p.getByLabel('I understand that my account').check();
+  await p.getByRole('button', { name: 'Request account deletion' }).click();
+  await p.getByText('deletion request has been received').waitFor({ timeout: 15000 });
+  await p.getByRole('button', { name: 'Cancel deletion request' }).click();
+  await p.getByText('has been cancelled').waitFor({ timeout: 15000 });
+
+  step('logout + login');
+  await p.getByRole('button', { name: 'Log out of this device' }).click();
+  await p.waitForURL(BASE + '/');
+  await p.goto(BASE + '/login');
+  await p.getByLabel('Email address').fill('thandi2@test.co.za');
+  await p.locator('input[type=password]').fill('wrongpass1');
+  await p.getByRole('button', { name: 'Log in' }).click();
+  await p.getByText('incorrect').waitFor();
+  await p.locator('input[type=password]').fill('Secret123');
+  await p.getByRole('button', { name: 'Log in' }).click();
+  await p.waitForURL('**/dashboard');
+
+  step('password reset');
+  await p.goto(BASE + '/reset-password');
+  await p.getByLabel('Email address').fill('thandi2@test.co.za');
+  await p.getByRole('button', { name: 'Send reset link' }).click();
+  await p.getByText('reset link is on its way').waitFor();
+
+  step('contact form');
+  await p.goto(BASE + '/contact');
+  await p.waitForTimeout(2600);
+  await p.getByLabel('Your name').fill('Sipho');
+  await p.getByLabel('Email address').fill('sipho@test.co.za');
+  await p.getByLabel('How can we help?').fill('Do you cover Florida Park?');
+  await p.locator('input[type=checkbox]').check();
+  await p.getByRole('button', { name: 'Send message' }).click();
+  await p.getByText('your message has been received').waitFor({ timeout: 15000 });
+
+  step('guard: logged out user to /dashboard');
+  const p2 = await b.newPage();
+  await p2.goto(BASE + '/dashboard');
+  await p2.waitForURL('**/login');
+  console.log('ALL OK. errors:', errs);
+  await b.close();
+})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

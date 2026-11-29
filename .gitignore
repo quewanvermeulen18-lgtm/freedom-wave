@@ -12,3 +12,7 @@ firestore-debug.log
 ui-debug.log
 .DS_Store
 serviceAccount*.json
+functions/src/shared
+functions/.env.*
+!functions/.env.example
+.emulator-data

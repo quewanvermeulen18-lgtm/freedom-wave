@@ -9,7 +9,11 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:emulator": "vite --mode emulator",
+    "build:emulator": "tsc -b && vite build --mode emulator",
+    "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-freedom-wave --import=./.emulator-data --export-on-exit",
+    "test:rules": "firebase emulators:exec --project demo-freedom-wave --only firestore \"vitest run --config vitest.rules.config.ts\""
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -25,6 +29,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "firebase-tools": "^15.37.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
     "vite": "^8.4.0",

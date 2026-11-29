@@ -14,8 +14,9 @@ export interface UserProfile {
   phone: string;
   address: Address;
   accountStatus: AccountStatus;
+  marketingConsent?: boolean;
   createdAt?: Timestamp;
-  stats?: { referrals: number; enquiries: number; bookings: number; installations: number; rewards: number };
+  stats?: { linkVisits?: number };
   /** derived from the Firebase custom claim, never stored in Firestore */
   isAdmin?: boolean;
 }

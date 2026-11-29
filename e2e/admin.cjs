@@ -90,7 +90,7 @@ async function fillLead(p, o) {
   await fillLead(vp, { first: 'Lerato', last: 'Nkosi', email: 'lerato@test.co.za', phone: '0721234567' });
   await vp.getByRole('button', { name: 'Check availability' }).click();
   await vp.getByRole('button', { name: 'YES, BOOK MY FREE TEST' }).click();
-  await vp.getByText('Preferred date').waitFor();
+  await vp.getByText('Preferred date', { exact: true }).waitFor();
   const firstTime = vp.locator('[aria-label="Preferred time"] button:not([disabled])').first();
   const chosenTime = await firstTime.innerText();
   await firstTime.click();
@@ -110,7 +110,7 @@ async function fillLead(p, o) {
   await v2.goto(`${BASE}/check-availability?book=1`);
   await fillLead(v2, { first: 'Sam', last: 'Moyo', email: 'sam@test.co.za', phone: '0731234567' });
   await v2.getByRole('button', { name: 'Continue to booking' }).click();
-  await v2.getByText('Preferred date').waitFor();
+  await v2.getByText('Preferred date', { exact: true }).waitFor();
   const disabled = await v2.locator('[aria-label="Preferred time"] button', { hasText: chosenTime }).isDisabled();
   assert(disabled, `slot ${chosenTime} on first day disabled after being booked`);
   // server also refuses a direct attempt

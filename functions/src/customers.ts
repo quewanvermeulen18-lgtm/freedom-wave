@@ -60,7 +60,7 @@ export const completeRegistration = onCall({ region: REGION }, async (req) => {
       accountStatus: 'active',
       popiaConsentAt: FieldValue.serverTimestamp(),
       marketingConsent: input.marketingConsent === true,
-      stats: { referrals: 0, enquiries: 0, bookings: 0, installations: 0, rewards: 0 },
+      stats: { linkVisits: 0 },
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });

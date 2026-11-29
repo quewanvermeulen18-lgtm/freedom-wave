@@ -25,6 +25,7 @@ const ReferralLink = lazy(() => import('./pages/dashboard/ReferralLink'));
 const Referrals = lazy(() => import('./pages/dashboard/Referrals'));
 const Profile = lazy(() => import('./pages/dashboard/Profile'));
 const Account = lazy(() => import('./pages/dashboard/Account'));
+const ReferralLanding = lazy(() => import('./pages/public/ReferralLanding'));
 const Terms = lazy(() => import('./pages/public/Legal').then((m) => ({ default: m.Terms })));
 
 const s = (el: React.ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
@@ -68,6 +69,7 @@ const router = createBrowserRouter([
           { path: 'referral-programme', element: s(<ReferralProgramme />) },
           { path: 'contact', element: s(<Contact />) },
           { path: 'check-availability', element: s(<CheckAvailability />) },
+          { path: 'ref/:code', element: s(<ReferralLanding />) },
           { path: 'privacy-policy', element: s(<PrivacyPolicy />) },
           { path: 'terms', element: s(<Terms />) },
           { path: '*', element: <NotFound /> },

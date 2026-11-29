@@ -5,3 +5,4 @@ setGlobalOptions({ region: REGION, maxInstances: 10 });
 
 export { completeRegistration, updateProfile, requestAccountDeletion, cancelAccountDeletion } from './customers';
 export { submitContactMessage } from './contact';
+export { resolveReferralCode, submitLead, declineBooking } from './leads';

@@ -8,10 +8,10 @@
  * Response: { "result": ... }  or  { "error": { "status": "INVALID_ARGUMENT", "message": "..." } }
  */
 import { callerOf, env, HttpError, ipHashOf, type Ctx } from './lib.ts';
-import { cancelAccountDeletion, completeRegistration, requestAccountDeletion, submitContactMessage, updateProfile } from './customers.ts';
+import { cancelAccountDeletion, completeRegistration, requestAccountDeletion, submitContactMessage, trackShare, updateProfile } from './customers.ts';
 import { declineBooking, resolveReferralCode, submitLead } from './leads.ts';
 import { adminUpdateBooking, createBooking, getAvailability } from './bookings.ts';
-import { adminDeleteLead, adminProcessDeletion, adminSetAdmin, adminSetCustomerStatus, adminUpdateLead, adminUpdateReward, claimAdmin } from './admin.ts';
+import { adminCustomerActivity, adminDeleteLead, adminProcessDeletion, adminSetAdmin, adminSetCustomerStatus, adminUpdateLead, adminUpdateReward, claimAdmin } from './admin.ts';
 
 const actions: Record<string, (ctx: Ctx) => Promise<unknown>> = {
   completeRegistration,
@@ -19,6 +19,7 @@ const actions: Record<string, (ctx: Ctx) => Promise<unknown>> = {
   requestAccountDeletion,
   cancelAccountDeletion,
   submitContactMessage,
+  trackShare,
   resolveReferralCode,
   submitLead,
   declineBooking,
@@ -32,6 +33,7 @@ const actions: Record<string, (ctx: Ctx) => Promise<unknown>> = {
   adminSetCustomerStatus,
   adminProcessDeletion,
   adminUpdateReward,
+  adminCustomerActivity,
 };
 
 function corsHeaders(req: Request): Record<string, string> {

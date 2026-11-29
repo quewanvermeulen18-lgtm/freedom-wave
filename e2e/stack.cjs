@@ -53,6 +53,9 @@ exports.list = async (path) => {
   return (await sql(`select * from ${table} order by 1`)).map((r) => ({ id: r[pk], ...camel(r) }));
 };
 
+/** A customer's activity timeline, newest first. */
+exports.listActivity = async (uid) => (await sql('select * from customer_activity where uid = $1 order by at desc', [uid])).map(camel);
+
 /** Upserts a website-content row directly (test setup). */
 exports.putArea = (a) =>
   sql(

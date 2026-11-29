@@ -228,6 +228,15 @@ export async function queueNotification(n: NotificationRecord): Promise<void> {
   await sql`update notifications set status = ${status}, deliveries = ${asJson(deliveries)}, processed_at = now() where id = ${row.id}`;
 }
 
+/** Records something a customer did (shown to admins in the customer view). Never blocks the main action. */
+export async function logActivity(uid: string, type: string, detail: Record<string, unknown> = {}) {
+  try {
+    await sql`insert into customer_activity ${sql({ uid, type, detail: asJson(detail) })}`;
+  } catch (e) {
+    console.error('activity log failed', type, e);
+  }
+}
+
 export async function audit(actor: Caller, action: string, target: string, details: Record<string, unknown> = {}) {
   await sql`insert into audit_log ${sql({ action, target, details: asJson(details), by: actor.email ?? actor.uid, byUid: actor.uid })}`;
 }

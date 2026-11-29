@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CalendarCheck, Eye, Gift, House, IdCard, Users } from 'lucide-react';
+import { CalendarCheck, Eye, Gift, House, Users } from 'lucide-react';
 import { PageTitle, StatCard } from '../../components/layout/AppShell';
 import { ShareButtons } from '../../components/ShareButtons';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -20,22 +20,6 @@ export default function Overview() {
   return (
     <>
       <PageTitle title={`Welcome, ${profile.firstName}!`} intro="Here's how your referrals are doing." />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <div className="card flex items-center gap-4 p-5">
-          <div className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand"><IdCard className="size-5" /></div>
-          <div>
-            <p className="text-sm text-slate-500">Customer ID</p>
-            <p className="font-mono text-lg font-semibold">{profile.customerId}</p>
-          </div>
-        </div>
-        <div className="card flex items-center gap-4 p-5">
-          <div className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand"><Gift className="size-5" /></div>
-          <div>
-            <p className="text-sm text-slate-500">Referral code</p>
-            <p className="font-mono text-lg font-semibold">{profile.referralCode}</p>
-          </div>
-        </div>
-      </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard label="Link visits" value={profile.linkVisits ?? 0} Icon={Eye} />
         <StatCard label="Total referrals" value={stats.total} Icon={Users} hint="Enquiries generated" />

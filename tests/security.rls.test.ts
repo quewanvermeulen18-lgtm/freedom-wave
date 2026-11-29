@@ -30,7 +30,7 @@ async function user(email: string) {
   return c;
 }
 
-const PRIVATE_TABLES = ['leads', 'lead_history', 'bookings', 'installations', 'messages', 'notifications', 'audit_log', 'staff'];
+const PRIVATE_TABLES = ['leads', 'lead_history', 'bookings', 'installations', 'messages', 'notifications', 'audit_log', 'staff', 'customer_activity'];
 const INTERNAL_TABLES = ['rate_limits', 'slot_counts', 'lead_index', 'referral_codes', 'admin_allowlist'];
 
 beforeAll(async () => {

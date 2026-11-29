@@ -109,6 +109,8 @@ export interface Customer {
   accountStatus: AccountStatus;
   marketingConsent?: boolean;
   linkVisits?: number;
+  shareCount?: number;
+  lastSharedAt?: string | null;
   deletionRequest?: { reason?: string; requestedAt?: string };
   createdAt?: string;
 }

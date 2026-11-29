@@ -60,7 +60,7 @@ export default function ReferralLanding() {
                 {state === 'invalid' && (
                   <Notice tone="warning" className="mb-5">This referral link is not valid or has expired, but you can still check availability below.</Notice>
                 )}
-                {state === 'valid' && <p className="mb-5 text-sm text-slate-500">Referral code <span className="font-mono font-semibold text-ink">{code}</span> applied.</p>}
+                {state === 'valid' && <p className="mb-5 text-sm text-slate-500">Your invitation has been applied.</p>}
                 <h2 className="mb-5 text-xl font-semibold">Check availability at your address</h2>
                 <LeadFlow referralCode={state === 'valid' ? code : null} source="referral" />
               </>

@@ -1,6 +1,6 @@
 import { REFERRAL_CODE_PATTERN, type LeadInput } from '../_shared/domain.ts';
 import { cleanText, normalizeEmail, normalizeSaPhone, sanitizeAddress, validateLead } from '../_shared/validation.ts';
-import { asJson, assertHuman, firstErrorMessage, HttpError, queueNotification, randomToken, rateLimit, sha256, sql, type Ctx, type Row } from './lib.ts';
+import { asJson, assertHuman, firstErrorMessage, HttpError, logActivity, queueNotification, randomToken, rateLimit, sha256, sql, type Ctx, type Row } from './lib.ts';
 
 const LEAD_SOURCES = ['referral', 'website', 'homepage', 'packages', 'coverage', 'free-wifi-test', 'location-page', 'contact'] as const;
 
@@ -31,6 +31,7 @@ export async function resolveReferralCode(ctx: Ctx) {
   try {
     await rateLimit(`visit:${ctx.ipHash}:${code}`, 1, 86400);
     await sql`update customers set link_visits = link_visits + 1 where uid = ${ref.uid}`;
+    await logActivity(ref.uid, 'link_opened');
   } catch {
     /* already counted today */
   }
@@ -165,6 +166,9 @@ export async function submitLead(ctx: Ctx) {
     return { leadId: id, leadToken: token, duplicate: false, referred: !!referrer };
   });
 
+  if (referrer && !result.duplicate) {
+    await logActivity(referrer.uid, 'referral_received', { leadId: result.leadId, name: referredDisplayName(firstName, surname), suburb: address.suburb });
+  }
   if (!result.duplicate) {
     await queueNotification({
       event: 'lead.created',

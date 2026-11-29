@@ -36,10 +36,40 @@ function seoPlugin(env: Record<string, string>): Plugin {
   };
 }
 
+/**
+ * The website needs the Supabase Project URL and the PUBLIC publishable/anon key. They are normally set as
+ * VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY, but the Supabase integration on Vercel names them differently
+ * (SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, ...). Accept those public names too.
+ * Only public values are read here: the service_role / secret keys are never put into the website.
+ */
+const PUBLIC_FALLBACKS: Record<string, string[]> = {
+  VITE_SUPABASE_URL: ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_URL'],
+  VITE_SUPABASE_PUBLISHABLE_KEY: [
+    'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+    'SUPABASE_PUBLISHABLE_KEY',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'SUPABASE_ANON_KEY',
+    'VITE_SUPABASE_ANON_KEY',
+  ],
+};
+
+export function resolvePublicEnv(all: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, fallbacks] of Object.entries(PUBLIC_FALLBACKS)) {
+    const value = [name, ...fallbacks].map((n) => (all[n] ?? '').trim()).find(Boolean);
+    // People often paste the API address (".../rest/v1/") instead of the Project URL; keep only the base address.
+    if (value) out[name] = name === 'VITE_SUPABASE_URL' ? value.replace(/\/(rest|auth)\/v1\/?$/, '').replace(/\/$/, '') : value;
+  }
+  return out;
+}
+
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const all = loadEnv(mode, process.cwd(), '');
+  const publicEnv = resolvePublicEnv(all);
+  const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...publicEnv };
   return {
     plugins: [react(), tailwindcss(), seoPlugin(env)],
+    define: Object.fromEntries(Object.entries(publicEnv).map(([k, v]) => [`import.meta.env.${k}`, JSON.stringify(v)])),
     build: {
       rollupOptions: {
         output: {

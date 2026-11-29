@@ -24,16 +24,17 @@ export function DashboardLayout() {
 
 /** Ensures the customer profile exists and the account is usable before showing dashboard pages. */
 export function ProfileGate() {
-  const { profile, profileLoading, user, refresh } = useAuth();
+  const { profile, profileLoading, profileError, user, refresh } = useAuth();
   /** First visit after confirming the email: create the profile from the details given at registration. */
-  const [autoSetup, setAutoSetup] = useState<'idle' | 'running' | 'failed'>('idle');
+  const [autoSetup, setAutoSetup] = useState<'idle' | 'running' | 'done' | 'failed'>('idle');
   useEffect(() => {
-    if (profileLoading || profile || !user || autoSetup !== 'idle') return;
+    if (profileLoading || profile || profileError || !user || autoSetup !== 'idle') return;
     setAutoSetup('running');
     call('completeRegistration', {})
       .then(() => refresh())
+      .then(() => setAutoSetup('done'))
       .catch(() => setAutoSetup('failed'));
-  }, [profileLoading, profile, user, autoSetup, refresh]);
+  }, [profileLoading, profile, profileError, user, autoSetup, refresh]);
   // After a confirmed email change, copy the new login email onto the customer profile.
   useEffect(() => {
     if (profile && user?.email && profile.email !== user.email.toLowerCase()) {
@@ -43,6 +44,18 @@ export function ProfileGate() {
     }
   }, [profile, user, refresh]);
   if (profileLoading) return <PageLoader />;
+  if (!profile && (profileError || autoSetup === 'done')) {
+    // Never spin forever: say what went wrong and offer a retry.
+    return (
+      <Notice tone="error">
+        We could not load your account just now{profileError ? ` (${profileError})` : ''}. Please{' '}
+        <button type="button" className="font-semibold underline" onClick={() => window.location.reload()}>
+          try again
+        </button>
+        . If this keeps happening, contact Freedom Wave.
+      </Notice>
+    );
+  }
   if (!profile) return autoSetup === 'failed' ? <CompleteProfile /> : <PageLoader />;
   if (profile.accountStatus === 'suspended') {
     return <Notice tone="error">Your account has been suspended. Please contact Freedom Wave for help.</Notice>;

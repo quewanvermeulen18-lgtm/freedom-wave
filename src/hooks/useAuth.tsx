@@ -30,6 +30,8 @@ interface AuthState {
   loading: boolean;
   /** true while the profile is loading for a signed-in user */
   profileLoading: boolean;
+  /** Set when the profile could not be read from the database. */
+  profileError: string | null;
   /** Re-reads the profile and admin status (call after changing them). */
   refresh: () => Promise<void>;
 }
@@ -41,6 +43,7 @@ const AuthContext = createContext<AuthState>({
   isAdmin: false,
   loading: false,
   profileLoading: false,
+  profileError: null,
   refresh: async () => undefined,
 });
 
@@ -50,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(Boolean(supabase));
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   /** id of the user whose profile and admin status have been loaded */
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
@@ -83,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from('customers').select('*').eq('uid', u.id).maybeSingle(),
       supabase.from('admins').select('admin').eq('uid', u.id).maybeSingle(),
     ]);
+    setProfileError(p.error ? p.error.message : null);
     setProfile(p.data ? fromRow<UserProfile>(p.data) : null);
     setIsAdmin(a.data?.admin === true);
     setLoadedFor(u.id);
@@ -103,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profile: profile ? { ...profile, isAdmin } : null,
     loading: loading || (Boolean(user) && loadedFor !== user!.id),
     profileLoading: profileLoading || (Boolean(user) && loadedFor !== user!.id),
+    profileError,
     refresh,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

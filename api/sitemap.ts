@@ -4,7 +4,7 @@
  */
 /** Pages included in the XML sitemap (published service-area pages are added from the database). */
 const STATIC_PAGES: { path: string; priority: string; changefreq: string }[] = [
-  { path: '/', priority: '1.0', changefreq: 'weekly' },
+  { path: '/home', priority: '1.0', changefreq: 'weekly' },
   { path: '/packages', priority: '0.9', changefreq: 'weekly' },
   { path: '/coverage', priority: '0.9', changefreq: 'weekly' },
   { path: '/check-availability', priority: '0.9', changefreq: 'monthly' },

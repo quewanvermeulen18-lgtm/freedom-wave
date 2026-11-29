@@ -43,7 +43,7 @@ export function Header() {
       }`}
     >
       <div className="container-fw flex h-16 items-center justify-between gap-4 sm:h-20">
-        <Link to="/" aria-label={`${settings.businessName} home`} className="shrink-0">
+        <Link to="/home" aria-label={`${settings.businessName} home`} className="shrink-0">
           <Logo name={settings.businessName} />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
@@ -81,7 +81,7 @@ export function Header() {
       {open && (
         <div id="mobile-menu" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-ink lg:hidden">
           <nav aria-label="Mobile" className="container-fw flex flex-col gap-1 py-6">
-            {[{ to: '/', label: 'Home' }, ...NAV_LINKS].map((l) => (
+            {[{ to: '/home', label: 'Home' }, ...NAV_LINKS].map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}

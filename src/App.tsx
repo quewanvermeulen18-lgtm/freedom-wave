@@ -40,6 +40,7 @@ const AdminAreas = lazy(() => import('./pages/admin/ServiceAreas'));
 const AdminSettings = lazy(() => import('./pages/admin/Settings'));
 const AdminTeam = lazy(() => import('./pages/admin/Team'));
 const AdminNotifications = lazy(() => import('./pages/admin/Notifications'));
+const Welcome = lazy(() => import('./pages/auth/Welcome'));
 const LocationPage = lazy(() => import('./pages/public/LocationPage'));
 const Terms = lazy(() => import('./pages/public/Legal').then((m) => ({ default: m.Terms })));
 
@@ -49,6 +50,7 @@ const router = createBrowserRouter([
   {
     element: <RootLayout />,
     children: [
+      { index: true, element: s(<Welcome />) },
       { path: 'login', element: s(<Login />) },
       { path: 'register', element: s(<Register />) },
       { path: 'reset-password', element: s(<ResetPassword />) },
@@ -99,7 +101,7 @@ const router = createBrowserRouter([
       {
         element: <PublicLayout />,
         children: [
-          { index: true, element: <Home /> },
+          { path: 'home', element: <Home /> },
           { path: 'about', element: s(<About />) },
           { path: 'packages', element: s(<Packages />) },
           { path: 'coverage', element: s(<Coverage />) },

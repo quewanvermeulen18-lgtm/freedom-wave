@@ -47,9 +47,16 @@ export default function Login() {
         </div>
         {error && <Notice tone="error">{error}</Notice>}
         <Button type="submit" size="lg" loading={busy} className="w-full">Log in</Button>
-        <p className="text-center text-sm text-slate-600">
-          New here? <Link to="/register" className="font-semibold text-brand">Create an account</Link>
-        </p>
+        <div className="relative py-1 text-center text-sm text-slate-500">
+          <span className="relative z-10 bg-white px-3">New to Freedom Wave?</span>
+          <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-slate-200" />
+        </div>
+        <Link
+          to="/register"
+          className="flex w-full items-center justify-center rounded-full border-2 border-ink px-6 py-3 font-semibold text-ink transition hover:bg-ink hover:text-white"
+        >
+          Create an account
+        </Link>
       </form>
     </AuthShell>
   );

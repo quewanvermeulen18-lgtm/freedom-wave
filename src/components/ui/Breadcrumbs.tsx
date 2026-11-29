@@ -8,7 +8,7 @@ export interface Crumb {
 }
 
 export function Breadcrumbs({ items, dark = true }: { items: Crumb[]; dark?: boolean }) {
-  const all = [{ label: 'Home', to: '/' }, ...items];
+  const all = [{ label: 'Home', to: '/home' }, ...items];
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

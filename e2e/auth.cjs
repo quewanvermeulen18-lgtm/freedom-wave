@@ -20,8 +20,13 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(true, 'back button returns to the previous page');
   await p.goto(BASE + '/register');
   await p.getByRole('button', { name: 'Back' }).click();
-  await p.waitForURL(BASE + '/');
-  assert(true, 'opened directly, back goes to the home page');
+  await p.waitForURL(BASE + '/home');
+  assert(true, 'opened directly, back goes to the website home page');
+  await p.goto(BASE + '/');
+  await p.getByRole('heading', { name: 'Welcome back' }).waitFor();
+  await p.getByRole('link', { name: 'Create an account' }).click();
+  await p.waitForURL('**/register');
+  assert(true, 'site opens on the login page, which links to create account');
 
   step('register validation');
   await p.goto(BASE + '/register');

@@ -29,7 +29,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   const xml = await (await GET()).text();
   assert(xml.includes('/internet-in-florida') && !xml.includes('hidden') && xml.includes('/packages'), 'sitemap lists published areas only');
   await p.goto(`${BASE}/`);
-  for (const path of ['/', '/about', '/packages', '/coverage', '/free-wifi-test', '/referral-programme', '/contact']) {
+  for (const path of ['/home', '/about', '/packages', '/coverage', '/free-wifi-test', '/referral-programme', '/contact']) {
     await p.goto(BASE + path);
     await p.waitForTimeout(300);
     const h1 = await p.locator('h1').count();

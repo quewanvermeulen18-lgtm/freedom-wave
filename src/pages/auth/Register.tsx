@@ -13,7 +13,7 @@ import { hasErrors, normalizeEmail, validateRegistration, type FieldErrors } fro
 export default function Register() {
   const nav = useNavigate();
   const [f, setF] = useState({
-    firstName: '', surname: '', email: '', phone: '', street: '', suburb: '', city: '', postalCode: '', password: '', confirm: '',
+    firstName: '', surname: '', email: '', phone: '', street: '', suburb: '', city: '', postalCode: '', password: '',
     popiaConsent: false, marketingConsent: false,
   });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -24,7 +24,6 @@ export default function Register() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const errs = validateRegistration(f);
-    if (f.password !== f.confirm) errs.confirm = 'Passwords do not match.';
     if (!f.popiaConsent) errs.popiaConsent = 'Please accept the privacy notice to create an account.';
     setErrors(errs);
     if (hasErrors(errs)) return;
@@ -70,7 +69,6 @@ export default function Register() {
         <AddressFields value={f} onChange={patch} errors={errors} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Password" type="password" required autoComplete="new-password" value={f.password} onChange={(e) => patch({ password: e.target.value })} error={errors.password} hint="At least 8 characters, with letters and numbers." />
-          <TextField label="Confirm password" type="password" required autoComplete="new-password" value={f.confirm} onChange={(e) => patch({ confirm: e.target.value })} error={errors.confirm} />
         </div>
         <div className="space-y-3 rounded-2xl bg-mist p-4">
           <CheckboxField

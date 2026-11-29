@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download } from 'lucide-react';
 import { PageTitle } from '../../components/layout/AppShell';
 import { DataTable, Detail, Drawer, FilterSelect, SearchBox, Toolbar } from '../../components/admin/AdminUi';
@@ -7,8 +6,8 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { TextArea } from '../../components/ui/Field';
-import { useCollection, recentFirst, type Booking, type Lead, type Staff } from '../../hooks/useAdminData';
-import { db } from '../../lib/firebase';
+import { useTable, recentFirst, type Booking, type Lead, type Staff } from '../../hooks/useAdminData';
+import { fromRow, supabase } from '../../lib/supabase';
 import { call, friendlyError } from '../../lib/api';
 import { downloadCsv } from '../../lib/csv';
 import { formatDate } from '../../lib/format';
@@ -21,11 +20,11 @@ interface HistoryItem {
   toStatus?: string;
   note?: string | null;
   by: string;
-  at?: { toDate: () => Date };
+  at?: string;
   assignedTo?: string | null;
 }
 
-function LeadDetail({ lead, staff, onClose }: { lead: Lead & { id: string }; staff: (Staff & { id: string })[]; onClose: () => void }) {
+function LeadDetail({ lead, staff, onClose, onChanged }: { lead: Lead & { id: string }; staff: (Staff & { id: string })[]; onClose: () => void; onChanged: () => void }) {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [bookings, setBookings] = useState<(Booking & { id: string })[]>([]);
   const [status, setStatus] = useState(lead.leadStatus);
@@ -34,15 +33,18 @@ function LeadDetail({ lead, staff, onClose }: { lead: Lead & { id: string }; sta
   const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => setStatus(lead.leadStatus), [lead.leadStatus]);
-  useEffect(() => {
-    if (!db) return;
-    const u1 = onSnapshot(query(collection(db, 'leads', lead.id, 'history'), orderBy('at', 'desc')), (s) => setHistory(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<HistoryItem, 'id'>) }))));
-    const u2 = onSnapshot(query(collection(db, 'bookings'), where('leadId', '==', lead.id)), (s) => setBookings(s.docs.map((d) => ({ id: d.id, ...(d.data() as Booking) }))));
-    return () => {
-      u1();
-      u2();
-    };
+  const loadDetail = useCallback(async () => {
+    if (!supabase) return;
+    const [h, b] = await Promise.all([
+      supabase.from('lead_history').select('*').eq('lead_id', lead.id).order('at', { ascending: false }),
+      supabase.from('bookings').select('*').eq('lead_id', lead.id).order('created_at', { ascending: false }),
+    ]);
+    setHistory((h.data ?? []).map((r) => ({ ...fromRow<HistoryItem>(r), id: String(r.id) })));
+    setBookings((b.data ?? []).map((r) => ({ ...fromRow<Booking>(r), id: String(r.booking_id) })));
   }, [lead.id]);
+  useEffect(() => {
+    loadDetail();
+  }, [loadDetail]);
 
   async function run(kind: string, data: Record<string, unknown>, ok: string) {
     setBusy(kind);
@@ -50,6 +52,8 @@ function LeadDetail({ lead, staff, onClose }: { lead: Lead & { id: string }; sta
     try {
       await call('adminUpdateLead', { leadId: lead.id, ...data });
       setMsg({ tone: 'success', text: ok });
+      onChanged();
+      loadDetail();
       if (kind === 'note') setNote('');
     } catch (err) {
       setMsg({ tone: 'error', text: friendlyError(err) });
@@ -63,6 +67,7 @@ function LeadDetail({ lead, staff, onClose }: { lead: Lead & { id: string }; sta
     try {
       await call('adminDeleteLead', { leadId: lead.id });
       onClose();
+      onChanged();
     } catch (err) {
       setMsg({ tone: 'error', text: friendlyError(err) });
       setBusy('');
@@ -159,8 +164,8 @@ function LeadDetail({ lead, staff, onClose }: { lead: Lead & { id: string }; sta
 }
 
 export default function Leads() {
-  const { items: leads, loading, error } = useCollection<Lead>('leads', recentFirst());
-  const { items: staff } = useCollection<Staff>('staff');
+  const { items: leads, loading, error, reload } = useTable<Lead>('leads', recentFirst());
+  const { items: staff } = useTable<Staff>('staff', { order: 'name' });
   const [q, setQ] = useState('');
   const [suburb, setSuburb] = useState('');
   const [code, setCode] = useState('');
@@ -250,7 +255,7 @@ export default function Leads() {
         ))}
       </DataTable>
       <Drawer open={!!open} onClose={() => setOpenId(null)} title={open ? `${open.leadId} · ${open.firstName} ${open.surname}` : ''}>
-        {open && <LeadDetail lead={open} staff={staff} onClose={() => setOpenId(null)} />}
+        {open && <LeadDetail lead={open} staff={staff} onClose={() => setOpenId(null)} onChanged={reload} />}
       </Drawer>
     </>
   );

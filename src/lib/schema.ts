@@ -1,5 +1,5 @@
 import type { ServiceArea, SiteSettings } from '../../shared/settings';
-import { SITE_URL } from './firebase';
+import { SITE_URL } from './supabase';
 
 /** Schema.org LocalBusiness (InternetServiceProvider is not a schema.org type, so we use LocalBusiness + Service). */
 export function localBusinessSchema(s: SiteSettings, areas: ServiceArea[] = []) {

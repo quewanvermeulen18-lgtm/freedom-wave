@@ -1,6 +1,6 @@
 /**
- * Shared domain constants and types used by the web app AND Cloud Functions.
- * Cloud Functions receive a copy of this folder at build time (see functions/package.json "prebuild").
+ * Shared domain constants and types used by the web app AND the server API.
+ * The server API (supabase/functions/api) uses a copy in supabase/functions/_shared (npm run sync:shared).
  * Keep this file free of browser-only or Node-only imports.
  */
 

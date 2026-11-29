@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { sendPasswordResetEmail } from 'firebase/auth';
 import { AuthShell } from '../../components/layout/AuthShell';
 import { TextField } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { Seo } from '../../components/Seo';
-import { requireAuth } from '../../lib/firebase';
+import { requireSupabase } from '../../lib/supabase';
 import { friendlyError } from '../../lib/api';
 import { isValidEmail, normalizeEmail } from '../../../shared/validation';
 
@@ -22,13 +21,12 @@ export default function ResetPassword() {
     setBusy(true);
     setError('');
     try {
-      await sendPasswordResetEmail(requireAuth(), normalizeEmail(email), { url: `${window.location.origin}/login` });
+      // Supabase never reveals whether an account exists for this email.
+      const { error: err } = await requireSupabase().auth.resetPasswordForEmail(normalizeEmail(email), { redirectTo: `${window.location.origin}/update-password` });
+      if (err) throw err;
       setSent(true);
     } catch (err) {
-      // Do not reveal whether an account exists for this email.
-      const msg = friendlyError(err);
-      if (msg.includes('incorrect')) setSent(true);
-      else setError(msg);
+      setError(friendlyError(err));
     } finally {
       setBusy(false);
     }

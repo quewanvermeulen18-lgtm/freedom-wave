@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { EmailAuthProvider, reauthenticateWithCredential, verifyBeforeUpdateEmail } from 'firebase/auth';
 import { PageTitle } from '../../components/layout/AppShell';
 import { AddressFields } from '../../components/AddressFields';
 import { TextField } from '../../components/ui/Field';
@@ -7,10 +6,11 @@ import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { useAuth } from '../../hooks/useAuth';
 import { call, friendlyError } from '../../lib/api';
+import { requireSupabase } from '../../lib/supabase';
 import { hasErrors, isValidEmail, normalizeEmail, validateRegistration, type FieldErrors } from '../../../shared/validation';
 
 export default function Profile() {
-  const { profile, user } = useAuth();
+  const { profile, user, refresh } = useAuth();
   const [f, setF] = useState({ firstName: '', surname: '', phone: '', street: '', suburb: '', city: '', postalCode: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -37,6 +37,7 @@ export default function Profile() {
     setMsg(null);
     try {
       await call('updateProfile', f);
+      await refresh();
       setMsg({ tone: 'success', text: 'Your profile has been updated.' });
     } catch (err) {
       setMsg({ tone: 'error', text: friendlyError(err) });
@@ -52,9 +53,13 @@ export default function Profile() {
     setEmailBusy(true);
     setEmailMsg(null);
     try {
-      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, pw));
-      await verifyBeforeUpdateEmail(user, normalizeEmail(newEmail), { url: `${window.location.origin}/login` });
-      setEmailMsg({ tone: 'success', text: `We sent a confirmation link to ${newEmail}. Your email changes once you click it. You will then need to log in again.` });
+      const db = requireSupabase();
+      // Confirm it is really the account owner before changing the login email.
+      const check = await db.auth.signInWithPassword({ email: user.email, password: pw });
+      if (check.error) throw check.error;
+      const { error } = await db.auth.updateUser({ email: normalizeEmail(newEmail) }, { emailRedirectTo: `${window.location.origin}/dashboard/profile` });
+      if (error) throw error;
+      setEmailMsg({ tone: 'success', text: `We sent confirmation links to your current email and to ${newEmail}. Your email changes once you have clicked both links.` });
       setNewEmail('');
       setPw('');
     } catch (err) {

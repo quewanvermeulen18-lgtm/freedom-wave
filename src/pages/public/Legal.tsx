@@ -54,8 +54,8 @@ export function PrivacyPolicy() {
           <h2>4. Who we share it with</h2>
           <p>
             We do not sell your personal information. We share it only with service providers who help us operate (for example cloud hosting, technicians and,
-            when configured, messaging providers for email, SMS or WhatsApp), who must keep it confidential and secure. Our website and database are hosted on
-            Google Firebase, which may store data outside South Africa under appropriate safeguards as required by section 72 of POPIA.
+            when configured, messaging providers for email, SMS or WhatsApp), who must keep it confidential and secure. Our database is hosted on
+            Supabase and our website on Vercel. These providers may store data outside South Africa under appropriate safeguards as required by section 72 of POPIA.
           </p>
           <h2>5. How we protect it</h2>
           <p>

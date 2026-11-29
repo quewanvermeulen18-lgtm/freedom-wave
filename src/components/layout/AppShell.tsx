@@ -1,9 +1,8 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { signOut } from 'firebase/auth';
 import { ExternalLink, LogOut, Menu, X } from 'lucide-react';
 import { Logo } from '../ui/Logo';
-import { requireAuth } from '../../lib/firebase';
+import { requireSupabase } from '../../lib/supabase';
 
 export interface ShellLink {
   to: string;
@@ -21,7 +20,7 @@ export function AppShell({ links, title, footer }: { links: ShellLink[]; title: 
   const logout = async () => {
     // Leave the protected area first, so the route guard doesn't redirect to the login page.
     nav('/', { replace: true });
-    await signOut(requireAuth());
+    await requireSupabase().auth.signOut();
   };
 
   const sidebar = (

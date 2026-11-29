@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const stack = require('./stack.cjs');
 const BASE = 'http://localhost:4173';
 const OUT = process.env.E2E_OUT || require('node:os').tmpdir();
 (async () => {
@@ -27,15 +28,22 @@ const OUT = process.env.E2E_OUT || require('node:os').tmpdir();
   await p.getByLabel('Confirm password').fill('Secret123');
   await p.locator('input[type=checkbox]').first().check();
   await p.getByRole('button', { name: 'Create account' }).click();
-  await p.waitForURL('**/verify-email', { timeout: 20000 });
+  await p.waitForURL('**/verify-email**', { timeout: 20000 });
+  await p.getByText('thandi2@test.co.za').waitFor();
   await p.screenshot({ path: OUT + '/verify.png' });
 
-  step('verify via emulator oob link');
-  const codes = await (await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-freedom-wave/oobCodes')).json();
-  const v = codes.oobCodes.find((c) => c.requestType === 'VERIFY_EMAIL' && c.email === 'thandi2@test.co.za');
-  await fetch(v.oobLink);
-  await p.getByRole('button', { name: "I've verified my email" }).click();
-  await p.waitForURL('**/dashboard', { timeout: 15000 });
+  step('cannot log in before confirming');
+  await p.goto(BASE + '/login');
+  await p.getByLabel('Email address').fill('thandi2@test.co.za');
+  await p.locator('input[type=password]').fill('Secret123');
+  await p.getByRole('button', { name: 'Log in' }).click();
+  await p.getByText('confirm your email address first').waitFor();
+
+  step('confirm via the link in the email (local mail catcher)');
+  const mail = await stack.latestEmail('thandi2@test.co.za');
+  const link = (mail.Text || mail.HTML).match(/https?:\/\/[^\s"<>]+verify\?[^\s"<>]+/)[0].replace(/&amp;/g, '&');
+  await p.goto(link);
+  await p.waitForURL('**/dashboard**', { timeout: 15000 });
   await p.getByText('Customer ID').waitFor();
   await p.waitForTimeout(500);
   console.log('dashboard text:', (await p.locator('main').innerText()).slice(0, 300).replace(/\n/g, ' | '));

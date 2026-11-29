@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, orderBy, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageTitle } from '../../components/layout/AppShell';
@@ -9,8 +8,8 @@ import { Button } from '../../components/ui/Button';
 import { CheckboxField, SelectField, TextArea, TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { useCollection } from '../../hooks/useAdminData';
-import { requireDb } from '../../lib/firebase';
+import { useTable } from '../../hooks/useAdminData';
+import { deleteRow, saveRow } from '../../lib/supabase';
 import { friendlyError } from '../../lib/api';
 import { COVERAGE_LABELS, COVERAGE_STATUSES, slugify, type CoverageStatus } from '../../../shared/domain';
 import type { ServiceArea } from '../../../shared/settings';
@@ -34,9 +33,8 @@ function AreaForm({ initial, id, all, onDone }: { initial: ServiceArea; id?: str
     if (a.published && a.localInfo.trim().length < 80) return setError('Before publishing, add at least a short paragraph of real local information (80+ characters). Thin pages hurt SEO.');
     setBusy(true);
     try {
-      const data = { ...a, suburb: a.suburb.trim(), city: a.city.trim(), availableServices: services.split('\n').map((s) => s.trim()).filter(Boolean), faqs: a.faqs.filter((f) => f.q && f.a), updatedAt: serverTimestamp() };
-      if (id) await setDoc(doc(requireDb(), 'serviceAreas', id), data);
-      else await addDoc(collection(requireDb(), 'serviceAreas'), data);
+      const data = { ...a, suburb: a.suburb.trim(), city: a.city.trim(), availableServices: services.split('\n').map((s) => s.trim()).filter(Boolean), faqs: a.faqs.filter((f) => f.q && f.a) };
+      await saveRow('service_areas', id, data);
       onDone();
     } catch (err) {
       setError(friendlyError(err));
@@ -70,7 +68,7 @@ function AreaForm({ initial, id, all, onDone }: { initial: ServiceArea; id?: str
 }
 
 export default function ServiceAreas() {
-  const { items } = useCollection<ServiceArea>('serviceAreas', [orderBy('city'), orderBy('suburb')]);
+  const { items, reload } = useTable<ServiceArea>('service_areas', { order: ['city', 'suburb'] });
   const [editing, setEditing] = useState<{ id?: string; data: ServiceArea } | null>(null);
   return (
     <>
@@ -87,14 +85,14 @@ export default function ServiceAreas() {
             <td className="px-4 py-3">
               <div className="flex justify-end gap-1">
                 <Button size="sm" variant="ghost" onClick={() => setEditing({ id: a.id, data: a })} aria-label={`Edit ${a.suburb}`}><Pencil className="size-4" /></Button>
-                <Button size="sm" variant="ghost" className="text-red-600" onClick={() => window.confirm(`Delete ${a.suburb}?`) && deleteDoc(doc(requireDb(), 'serviceAreas', a.id))} aria-label={`Delete ${a.suburb}`}><Trash2 className="size-4" /></Button>
+                <Button size="sm" variant="ghost" className="text-red-600" onClick={() => window.confirm(`Delete ${a.suburb}?`) && deleteRow('service_areas', a.id).then(reload)} aria-label={`Delete ${a.suburb}`}><Trash2 className="size-4" /></Button>
               </div>
             </td>
           </tr>
         ))}
       </DataTable>
       <Drawer open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? `Edit ${editing.data.suburb}` : 'New service area'}>
-        {editing && <AreaForm initial={editing.data} id={editing.id} all={items} onDone={() => setEditing(null)} />}
+        {editing && <AreaForm initial={editing.data} id={editing.id} all={items} onDone={() => { setEditing(null); reload(); }} />}
       </Drawer>
     </>
   );

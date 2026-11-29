@@ -2,13 +2,13 @@ import { PageTitle } from '../../components/layout/AppShell';
 import { DataTable } from '../../components/admin/AdminUi';
 import { Notice } from '../../components/ui/Notice';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { useCollection, recentFirst } from '../../hooks/useAdminData';
+import { useTable, recentFirst } from '../../hooks/useAdminData';
 import { formatDate } from '../../lib/format';
 
-interface N { event: string; audience: string; summary: string; status: string; reason?: string; deliveries?: Record<string, string>; createdAt?: { toDate: () => Date } }
+interface N { event: string; audience: string; summary: string; status: string; reason?: string; deliveries?: Record<string, string>; createdAt?: string }
 
 export default function Notifications() {
-  const { items } = useCollection<N>('notifications', recentFirst(300));
+  const { items } = useTable<N>('notifications', recentFirst(300));
   return (
     <>
       <PageTitle title="Notifications" intro="Every business event the system has recorded." />

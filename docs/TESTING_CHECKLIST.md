@@ -5,10 +5,11 @@
 | Command | Covers |
 | --- | --- |
 | `npm run build` | TypeScript type-check + production build |
-| `npm test` | Validation, SA phone numbers, IDs/referral codes, booking slot rules (20 tests) |
-| `npm run test:rules` | Firestore security rules (11 tests; needs Java 21) |
-| `npm run test:e2e` | Browser tests against the Firebase emulators: auth, referral attribution, bookings, admin workflow, SEO (needs Java 21 and `npx playwright install chromium` once) |
+| `npm test` | Validation, SA phone numbers, IDs/referral codes, booking slot rules, sitemap (22 tests) |
+| `npm run test:rls` | Row Level Security: what visitors, customers and admins can read or change directly (12 tests) |
+| `npm run test:e2e` | Browser tests against a local Supabase: registration + email confirmation, referral attribution, bookings, admin workflow, SEO |
 
+The last two need Docker and the local stack: `npm run db:start` (and `npx playwright install chromium` once).
 GitHub Actions runs all of these on every pull request (`.github/workflows/ci.yml`).
 
 ## Manual check on the live site (≈30 minutes)
@@ -23,9 +24,9 @@ Use a phone for at least half of these.
 - [ ] The Coverage page shows only published areas. Each area page opens.
 
 ### Customer account
-- [ ] Register with all fields. The verification email arrives (check spam).
-- [ ] Before verifying, `/dashboard` sends you to "Verify your email".
-- [ ] After verifying: the dashboard shows the customer ID (FW-…) and referral code (FWAVE…).
+- [ ] Register with all fields. The confirmation email arrives (check spam).
+- [ ] Before confirming, logging in says to confirm your email first.
+- [ ] After clicking the link: the dashboard shows the customer ID (FW-…) and referral code (FWAVE…).
 - [ ] Copy link works. WhatsApp opens with the prepared message. Facebook share opens.
 - [ ] Edit profile and save. Change email (a confirmation email arrives). Change password.
 - [ ] Log out, then use "Forgot password" and reset it.

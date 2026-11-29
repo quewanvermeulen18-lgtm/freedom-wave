@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CalendarCheck, CalendarClock, ClipboardList, House, Percent, Sparkles, UserPlus, Users, Share2, CheckCircle2 } from 'lucide-react';
 import { PageTitle, StatCard } from '../../components/layout/AppShell';
-import { useCollection, recentFirst, type Booking, type Customer, type Lead, type Referral } from '../../hooks/useAdminData';
+import { useTable, recentFirst, type Booking, type Customer, type Lead, type Referral } from '../../hooks/useAdminData';
 import { toDate } from '../../lib/format';
 import { todaySA, addDays } from '../../../shared/slots';
 import { LEAD_STATUSES } from '../../../shared/domain';
@@ -34,10 +34,10 @@ function ChartCard({ title, children, summary }: { title: string; summary: strin
 }
 
 export default function AdminOverview() {
-  const { items: leads } = useCollection<Lead>('leads', recentFirst());
-  const { items: bookings } = useCollection<Booking>('bookings', recentFirst());
-  const { items: customers } = useCollection<Customer>('users', recentFirst());
-  const { items: referrals } = useCollection<Referral>('referrals', recentFirst());
+  const { items: leads } = useTable<Lead>('leads', recentFirst());
+  const { items: bookings } = useTable<Booking>('bookings', recentFirst());
+  const { items: customers } = useTable<Customer>('customers', recentFirst());
+  const { items: referrals } = useTable<Referral>('referrals', recentFirst());
 
   const today = todaySA();
   const stats = useMemo(() => {

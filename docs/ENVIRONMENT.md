@@ -1,47 +1,28 @@
-# Environment variables
+# Environment variables and secrets
 
-## Website (`.env.production.local`, `.env.local` for development)
+## Website (Vercel → Settings → Environment Variables, or `.env.local` for development)
 
-All website variables start with `VITE_`, which means they are bundled into the public website. **Only put public values here.**
+All `VITE_` values end up in the browser, so only public values belong here.
 
-| Variable | Required | Where to find it | Example |
-| --- | --- | --- | --- |
-| `VITE_FIREBASE_API_KEY` | ✅ | Firebase › Project settings › Your apps › SDK config | `AIza…` |
-| `VITE_FIREBASE_AUTH_DOMAIN` | ✅ | same | `freedom-wave-1a2b3.firebaseapp.com` |
-| `VITE_FIREBASE_PROJECT_ID` | ✅ | same | `freedom-wave-1a2b3` |
-| `VITE_FIREBASE_STORAGE_BUCKET` | ✅ | same | `freedom-wave-1a2b3.firebasestorage.app` |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | ✅ | same | `1234567890` |
-| `VITE_FIREBASE_APP_ID` | ✅ | same | `1:1234567890:web:abc123` |
-| `VITE_FIREBASE_MEASUREMENT_ID` | optional | same (only if Google Analytics is enabled) | `G-XXXXXXX` |
-| `VITE_SITE_URL` | ✅ | Your live web address, no trailing slash. Used for referral links, canonical URLs, robots.txt | `https://freedomwave.co.za` |
-| `VITE_FUNCTIONS_REGION` | ✅ | Must match `REGION` in `functions/src/config.ts` and the region in `firebase.json` | `africa-south1` |
-| `VITE_GOOGLE_SITE_VERIFICATION` | optional | Google Search Console › Add property › HTML tag › the `content="…"` value | `abc123…` |
-| `VITE_USE_EMULATORS` | dev only | `true` to use the local Firebase emulators | `false` |
-
-`.env.emulator` (committed) contains demo values for local testing with the emulators only.
-
-## Cloud Functions (`functions/.env.<project-id>`)
-
-| Variable | Required | Purpose |
+| Name | Required | What it is |
 | --- | --- | --- |
-| `ADMIN_EMAILS` | ✅ | Comma-separated emails allowed to claim admin access at `/admin/claim` (the email must be verified) |
-| `SITE_URL` | ✅ | Public website address used by the sitemap |
-| `IP_HASH_SALT` | ✅ | Long random string. Visitor IPs are hashed with it for rate limiting and never stored raw |
+| `VITE_SUPABASE_URL` | yes | Supabase Project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | yes | Supabase publishable key (or set `VITE_SUPABASE_ANON_KEY` with the legacy anon key). Public by design: Row Level Security protects the data. |
+| `VITE_SITE_URL` | yes | Live website address without a trailing slash. Used for referral links, canonical URLs, robots.txt and the sitemap. |
+| `VITE_GOOGLE_SITE_VERIFICATION` | no | Google Search Console HTML-tag verification code |
+| `VITE_FUNCTIONS_URL` | no | Only for local development when the server API runs somewhere other than `<VITE_SUPABASE_URL>/functions/v1` |
 
-Changing any of these needs a redeploy: `npx firebase deploy --only functions`.
+Google Analytics is configured in **Admin → Settings → SEO** (no variable needed).
 
-## Secrets for future messaging providers
+## Server API (Supabase → Edge Functions → Secrets, or `supabase/functions/.env` locally)
 
-When you connect WhatsApp, SMS or email (see [NOTIFICATIONS.md](NOTIFICATIONS.md)), store API keys as **Firebase secrets**, never in `.env` files or in the website:
+| Name | Required | What it is |
+| --- | --- | --- |
+| `ADMIN_EMAILS` | yes | Comma-separated emails that may claim admin access (their email must be confirmed). You can also list emails in the `admin_allowlist` table. |
+| `IP_HASH_SALT` | yes | Long random text; visitor IPs are hashed with it for rate limiting (raw IPs are never stored) |
+| `ALLOWED_ORIGINS` | recommended | Comma-separated website addresses allowed to call the API from a browser |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` | automatic | Provided by Supabase. Never copy them anywhere else. |
 
-```bash
-npx firebase functions:secrets:set WHATSAPP_TOKEN
-```
+## GitHub (Settings → Secrets and variables → Actions)
 
-## Region
-
-Everything uses **africa-south1** (Johannesburg). To use another region, change it in three places, then redeploy:
-
-1. `functions/src/config.ts` › `REGION`
-2. `firebase.json` › the `sitemap` rewrite `region`
-3. `VITE_FUNCTIONS_REGION`
+Used only by `.github/workflows/deploy-supabase.yml`: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `SUPABASE_DB_PASSWORD`.

@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { addDoc, collection, doc, updateDoc } from 'firebase/firestore';
 import { PageTitle } from '../../components/layout/AppShell';
 import { DataTable } from '../../components/admin/AdminUi';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
-import { useCollection, type Staff } from '../../hooks/useAdminData';
-import { requireDb } from '../../lib/firebase';
+import { useTable, type Staff } from '../../hooks/useAdminData';
+import { requireSupabase } from '../../lib/supabase';
 import { call, friendlyError } from '../../lib/api';
 
 export default function Team() {
-  const { items: staff } = useCollection<Staff>('staff');
-  const { items: admins } = useCollection<{ email: string; admin: boolean }>('admins');
+  const { items: staff, reload: reloadStaff } = useTable<Staff>('staff', { order: 'name' });
+  const { items: admins, reload: reloadAdmins } = useTable<{ email: string; admin: boolean }>('admins', { order: 'email' });
   const [s, setS] = useState({ name: '', role: '', phone: '', email: '' });
   const [adminEmail, setAdminEmail] = useState('');
   const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -21,7 +20,9 @@ export default function Team() {
     if (s.name.trim().length < 2) return setMsg({ tone: 'error', text: 'Enter a name.' });
     setBusy('staff');
     try {
-      await addDoc(collection(requireDb(), 'staff'), { ...s, name: s.name.trim(), active: true });
+      const { error } = await requireSupabase().from('staff').insert({ ...s, name: s.name.trim(), active: true });
+      if (error) throw error;
+      await reloadStaff();
       setS({ name: '', role: '', phone: '', email: '' });
       setMsg({ tone: 'success', text: 'Staff member added.' });
     } catch (err) {
@@ -35,7 +36,8 @@ export default function Team() {
     setMsg(null);
     try {
       await call('adminSetAdmin', { email, admin });
-      setMsg({ tone: 'success', text: admin ? `${email} is now an administrator. They need to log out and in again.` : `Admin access removed for ${email}.` });
+      await reloadAdmins();
+      setMsg({ tone: 'success', text: admin ? `${email} is now an administrator.` : `Admin access removed for ${email}.` });
       setAdminEmail('');
     } catch (err) {
       setMsg({ tone: 'error', text: friendlyError(err) });
@@ -65,7 +67,10 @@ export default function Team() {
               <td className="px-4 py-3">{m.phone}</td>
               <td className="px-4 py-3">{m.email}</td>
               <td className="px-4 py-3">
-                <input type="checkbox" className="size-4 accent-brand" checked={m.active} onChange={(e) => updateDoc(doc(requireDb(), 'staff', m.id), { active: e.target.checked })} aria-label={`${m.name} active`} />
+                <input type="checkbox" className="size-4 accent-brand" checked={m.active} onChange={async (e) => {
+                  await requireSupabase().from('staff').update({ active: e.target.checked }).eq('id', m.id);
+                  reloadStaff();
+                }} aria-label={`${m.name} active`} />
               </td>
             </tr>
           ))}

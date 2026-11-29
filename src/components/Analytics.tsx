@@ -10,13 +10,13 @@ declare global {
 }
 
 /**
- * Loads Google Analytics 4 only when a measurement ID is configured (Admin > Settings > SEO or VITE_FIREBASE_MEASUREMENT_ID),
+ * Loads Google Analytics 4 only when a measurement ID is configured (Admin > Settings > SEO),
  * and adds the Google Search Console verification meta tag when configured.
  * IP anonymisation is on, and ad personalisation signals are off.
  */
 export function Analytics() {
   const s = useSettings();
-  const id = s.seo.gaMeasurementId || import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || '';
+  const id = s.seo.gaMeasurementId || '';
   const { pathname } = useLocation();
 
   useEffect(() => {

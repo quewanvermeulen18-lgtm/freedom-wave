@@ -1,6 +1,6 @@
 import type { CoverageStatus } from './domain';
 
-/** Public website settings, stored in Firestore at `settings/public`. Editable in Admin > Settings. */
+/** Public website settings, stored in the `settings` table (id `public`). Editable in Admin > Settings. */
 export interface SiteSettings {
   businessName: string;
   slogan: string;
@@ -46,7 +46,7 @@ export interface SiteSettings {
   };
 }
 
-/** Booking availability, stored at `settings/booking`. */
+/** Booking availability, stored in the `settings` table (id `booking`). */
 export interface BookingSettings {
   enabled: boolean;
   /** 0=Sunday ... 6=Saturday */

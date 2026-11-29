@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from '../ui/Logo';
 import { Notice } from '../ui/Notice';
-import { isFirebaseConfigured } from '../../lib/firebase';
+import { isSupabaseConfigured } from '../../lib/supabase';
 
 export function AuthShell({ title, intro, children, wide }: { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
@@ -14,9 +14,9 @@ export function AuthShell({ title, intro, children, wide }: { title: string; int
         <div className="rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
           <h1 className="text-2xl font-semibold text-ink">{title}</h1>
           {intro && <p className="mt-2 text-slate-600">{intro}</p>}
-          {!isFirebaseConfigured && (
+          {!isSupabaseConfigured && (
             <Notice tone="warning" className="mt-5">
-              Accounts are not available yet because the website has not been connected to Firebase.
+              Accounts are not available yet because the website has not been connected to its database yet.
             </Notice>
           )}
           <div className="mt-6">{children}</div>

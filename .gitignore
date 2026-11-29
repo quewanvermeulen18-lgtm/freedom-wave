@@ -4,16 +4,9 @@ dist
 .env.local
 .env.*.local
 *.log
-.firebase
-functions/lib
-functions/node_modules
-firebase-debug.log
-firestore-debug.log
-ui-debug.log
 .DS_Store
-serviceAccount*.json
-functions/src/shared
-functions/.env.*
-!functions/.env.example
-!functions/.env.demo-freedom-wave
-.emulator-data
+.vercel
+# Supabase local development
+supabase/.branches
+supabase/.temp
+supabase/functions/.env

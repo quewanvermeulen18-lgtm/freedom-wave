@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { doc, setDoc } from 'firebase/firestore';
 import { Save } from 'lucide-react';
 import { PageTitle } from '../../components/layout/AppShell';
 import { ListEditor } from '../../components/admin/ListEditor';
@@ -7,7 +6,7 @@ import { CheckboxField, TextArea, TextField } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { useSiteData } from '../../hooks/useSiteData';
-import { requireDb } from '../../lib/firebase';
+import { requireSupabase } from '../../lib/supabase';
 import { friendlyError } from '../../lib/api';
 import type { BookingSettings, SiteSettings } from '../../../shared/settings';
 import { DATE_RE, TIME_RE } from '../../../shared/slots';
@@ -28,7 +27,7 @@ function Card({ title, intro, children }: { title: string; intro?: string; child
 }
 
 export default function Settings() {
-  const { settings, booking } = useSiteData();
+  const { settings, booking, reload } = useSiteData();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Business');
   const [s, setS] = useState<SiteSettings>(settings);
   const [b, setB] = useState<BookingSettings>(booking);
@@ -66,9 +65,11 @@ export default function Settings() {
     if (s.seo.gaMeasurementId && !/^G-[A-Z0-9]+$/.test(s.seo.gaMeasurementId)) return setMsg({ tone: 'error', text: 'Google Analytics ID must look like G-XXXXXXX.' });
     setBusy(true);
     try {
-      const db = requireDb();
-      await setDoc(doc(db, 'settings', 'public'), s);
-      await setDoc(doc(db, 'settings', 'booking'), { ...b, timeSlots: [...new Set(timeSlots)].sort(), blockedDates, capacityPerSlot: Math.max(1, Number(b.capacityPerSlot) || 1), minDaysAhead: Math.max(0, Number(b.minDaysAhead) || 0), maxDaysAhead: Math.max(1, Number(b.maxDaysAhead) || 14) });
+      const db = requireSupabase();
+      const bookingData = { ...b, timeSlots: [...new Set(timeSlots)].sort(), blockedDates, capacityPerSlot: Math.max(1, Number(b.capacityPerSlot) || 1), minDaysAhead: Math.max(0, Number(b.minDaysAhead) || 0), maxDaysAhead: Math.max(1, Number(b.maxDaysAhead) || 14) };
+      const { error } = await db.from('settings').upsert([{ id: 'public', data: s }, { id: 'booking', data: bookingData }]);
+      if (error) throw error;
+      await reload();
       setDirty(false);
       setMsg({ tone: 'success', text: 'Settings saved. The website updates immediately.' });
     } catch (err) {

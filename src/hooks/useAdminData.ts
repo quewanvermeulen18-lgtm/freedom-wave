@@ -1,30 +1,62 @@
-import { useEffect, useState } from 'react';
-import { collection, limit as qLimit, onSnapshot, orderBy, query, type QueryConstraint, type Timestamp } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { useCallback, useEffect, useState } from 'react';
+import { fromRow, supabase } from '../lib/supabase';
 import type { Address, BookingStatus, InstallationStatus, LeadStatus, ReferralStatus, RewardStatus, AccountStatus } from '../../shared/domain';
 
-/** Live admin subscription to a collection (Firestore rules only allow this for administrators). */
-export function useCollection<T>(path: string, constraints: QueryConstraint[] = [], deps: unknown[] = []) {
+/** Primary key column of each table, exposed to pages as `id`. */
+const KEYS: Record<string, string> = {
+  leads: 'lead_id',
+  bookings: 'booking_id',
+  customers: 'uid',
+  referrals: 'referral_id',
+  rewards: 'reward_id',
+  admins: 'uid',
+};
+
+export interface TableQuery {
+  /** column to sort by (snake_case), newest first by default */
+  order?: string | string[];
+  ascending?: boolean;
+  limit?: number;
+  /** equality filters, e.g. { lead_id: 'FWL-000001' } */
+  eq?: Record<string, string | number | boolean>;
+}
+
+/** Recent records first (admin lists show up to 2,000 rows). */
+export const recentFirst = (limit = 2000): TableQuery => ({ order: 'created_at', ascending: false, limit });
+
+/**
+ * Admin read of a table. Row Level Security only allows this for administrators.
+ * Call `reload()` after changing data so the list shows the latest values.
+ */
+export function useTable<T>(table: string, q: TableQuery = {}) {
   const [items, setItems] = useState<(T & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const key = JSON.stringify(q);
+
+  const reload = useCallback(async () => {
+    if (!supabase) return;
+    const opts = JSON.parse(key) as TableQuery;
+    let query = supabase.from(table).select('*');
+    for (const [col, val] of Object.entries(opts.eq ?? {})) query = query.eq(col, val);
+    for (const col of ([] as string[]).concat(opts.order ?? [])) query = query.order(col, { ascending: opts.ascending ?? true });
+    if (opts.limit) query = query.limit(opts.limit);
+    const { data, error: err } = await query;
+    if (err) setError(err.message);
+    else {
+      setError('');
+      const pk = KEYS[table] ?? 'id';
+      setItems((data ?? []).map((r) => ({ ...fromRow<T>(r), id: String(r[pk]) })));
+    }
+    setLoading(false);
+  }, [table, key]);
+
   useEffect(() => {
-    if (!db) return;
     setLoading(true);
-    return onSnapshot(
-      query(collection(db, path), ...constraints),
-      (s) => {
-        setItems(s.docs.map((d) => ({ id: d.id, ...(d.data() as T) })));
-        setLoading(false);
-      },
-      (e) => {
-        setError(e.message);
-        setLoading(false);
-      },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, ...deps]);
-  return { items, loading, error };
+    reload();
+  }, [reload]);
+
+  return { items, loading, error, reload };
 }
 
 export interface Lead {
@@ -49,7 +81,7 @@ export interface Lead {
   repeatEnquiries?: number;
   assignedTo?: string | null;
   currentBookingId?: string | null;
-  createdAt?: Timestamp;
+  createdAt?: string;
 }
 export interface Booking {
   bookingId: string;
@@ -63,7 +95,7 @@ export interface Booking {
   technicianNotes: string;
   referralCode?: string | null;
   previousSlots?: string[];
-  createdAt?: Timestamp;
+  createdAt?: string;
 }
 export interface Customer {
   uid: string;
@@ -76,9 +108,9 @@ export interface Customer {
   address: Address;
   accountStatus: AccountStatus;
   marketingConsent?: boolean;
-  stats?: { linkVisits?: number };
-  deletionRequest?: { reason?: string; requestedAt?: Timestamp };
-  createdAt?: Timestamp;
+  linkVisits?: number;
+  deletionRequest?: { reason?: string; requestedAt?: string };
+  createdAt?: string;
 }
 export interface Referral {
   referralId: string;
@@ -90,7 +122,7 @@ export interface Referral {
   referralStatus: ReferralStatus;
   bookingStatus: BookingStatus;
   installationStatus: InstallationStatus;
-  createdAt?: Timestamp;
+  createdAt?: string;
 }
 export interface Reward {
   rewardId: string;
@@ -100,7 +132,7 @@ export interface Reward {
   rewardType: string;
   description?: string;
   rewardStatus: RewardStatus;
-  createdAt?: Timestamp;
+  createdAt?: string;
 }
 export interface Staff {
   name: string;
@@ -110,4 +142,3 @@ export interface Staff {
   active: boolean;
 }
 
-export const recentFirst = (n = 2000) => [orderBy('createdAt', 'desc'), qLimit(n)];

@@ -6,7 +6,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { TextArea, TextField } from '../../components/ui/Field';
-import { useCollection, recentFirst, type Booking, type Lead } from '../../hooks/useAdminData';
+import { useTable, recentFirst, type Booking, type Lead } from '../../hooks/useAdminData';
 import { useSiteData } from '../../hooks/useSiteData';
 import { call, friendlyError } from '../../lib/api';
 import { formatDate } from '../../lib/format';
@@ -15,7 +15,7 @@ import { BOOKING_STATUSES } from '../../../shared/domain';
 
 const OPEN = ['Requested', 'Confirmed', 'Rescheduled'];
 
-function BookingDetail({ booking, lead }: { booking: Booking & { id: string }; lead?: Lead & { id: string } }) {
+function BookingDetail({ booking, lead, onChanged }: { booking: Booking & { id: string }; lead?: Lead & { id: string }; onChanged: () => void }) {
   const { booking: settings } = useSiteData();
   const [adminNotes, setAdminNotes] = useState(booking.adminNotes ?? '');
   const [techNotes, setTechNotes] = useState(booking.technicianNotes ?? '');
@@ -35,6 +35,7 @@ function BookingDetail({ booking, lead }: { booking: Booking & { id: string }; l
     try {
       await call('adminUpdateBooking', { bookingId: booking.id, action, ...extra });
       setMsg({ tone: 'success', text: ok });
+      onChanged();
     } catch (err) {
       setMsg({ tone: 'error', text: friendlyError(err) });
     } finally {
@@ -96,8 +97,8 @@ function BookingDetail({ booking, lead }: { booking: Booking & { id: string }; l
 }
 
 export default function Bookings() {
-  const { items: bookings } = useCollection<Booking>('bookings', recentFirst());
-  const { items: leads } = useCollection<Lead>('leads', recentFirst());
+  const { items: bookings, reload } = useTable<Booking>('bookings', recentFirst());
+  const { items: leads, reload: reloadLeads } = useTable<Lead>('leads', recentFirst());
   const [status, setStatus] = useState('Requested');
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -135,7 +136,7 @@ export default function Bookings() {
         })}
       </DataTable>
       <Drawer open={!!open} onClose={() => setOpenId(null)} title={open ? `Booking ${open.bookingId}` : ''}>
-        {open && <BookingDetail key={open.id} booking={open} lead={leadById.get(open.leadId)} />}
+        {open && <BookingDetail key={open.id} booking={open} lead={leadById.get(open.leadId)} onChanged={() => { reload(); reloadLeads(); }} />}
       </Drawer>
     </>
   );

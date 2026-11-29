@@ -17,6 +17,7 @@ const PrivacyPolicy = lazy(() => import('./pages/public/Legal').then((m) => ({ d
 const Login = lazy(() => import('./pages/auth/Login'));
 const Register = lazy(() => import('./pages/auth/Register'));
 const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
+const UpdatePassword = lazy(() => import('./pages/auth/UpdatePassword'));
 const VerifyEmail = lazy(() => import('./pages/auth/VerifyEmail'));
 const DashboardLayout = lazy(() => import('./pages/dashboard/DashboardLayout').then((m) => ({ default: m.DashboardLayout })));
 const ProfileGate = lazy(() => import('./pages/dashboard/DashboardLayout').then((m) => ({ default: m.ProfileGate })));
@@ -51,6 +52,7 @@ const router = createBrowserRouter([
       { path: 'login', element: s(<Login />) },
       { path: 'register', element: s(<Register />) },
       { path: 'reset-password', element: s(<ResetPassword />) },
+      { path: 'update-password', element: s(<UpdatePassword />) },
       { path: 'verify-email', element: s(<VerifyEmail />) },
       {
         path: 'dashboard',

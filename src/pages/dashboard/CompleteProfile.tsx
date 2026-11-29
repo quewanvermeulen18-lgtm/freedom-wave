@@ -6,10 +6,12 @@ import { CheckboxField, TextField } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { call, friendlyError } from '../../lib/api';
+import { useAuth } from '../../hooks/useAuth';
 import { hasErrors, validateRegistration, type FieldErrors } from '../../../shared/validation';
 
-/** Shown if an account exists in Firebase Auth but its customer profile was never created (e.g. registration was interrupted). */
+/** Shown if a login exists but its customer profile could not be created automatically (e.g. registration details are missing). */
 export default function CompleteProfile() {
+  const { refresh } = useAuth();
   const [f, setF] = useState({ firstName: '', surname: '', phone: '', street: '', suburb: '', city: '', postalCode: '', popiaConsent: false, marketingConsent: false });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -25,6 +27,7 @@ export default function CompleteProfile() {
     setBusy(true);
     try {
       await call('completeRegistration', f);
+      await refresh();
     } catch (err) {
       setError(friendlyError(err));
     } finally {

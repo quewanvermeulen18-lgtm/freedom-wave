@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, orderBy, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { PageTitle } from '../../components/layout/AppShell';
 import { Drawer } from '../../components/admin/AdminUi';
@@ -7,8 +6,8 @@ import { Button } from '../../components/ui/Button';
 import { CheckboxField, TextArea, TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { useCollection } from '../../hooks/useAdminData';
-import { requireDb } from '../../lib/firebase';
+import { useTable } from '../../hooks/useAdminData';
+import { deleteRow, saveRow } from '../../lib/supabase';
 import { friendlyError } from '../../lib/api';
 import { formatRand } from '../../lib/format';
 import type { InternetPackage } from '../../../shared/settings';
@@ -27,9 +26,8 @@ function PackageForm({ initial, id, onDone }: { initial: InternetPackage; id?: s
     if (monthlyPrice !== null && (Number.isNaN(monthlyPrice) || monthlyPrice < 0)) return setError('Enter a valid price, or leave it blank to show "Contact us for pricing".');
     setBusy(true);
     try {
-      const data = { ...p, packageName: p.packageName.trim(), monthlyPrice, features: features.split('\n').map((f) => f.trim()).filter(Boolean), sortOrder: Number(p.sortOrder) || 0, updatedAt: serverTimestamp() };
-      if (id) await setDoc(doc(requireDb(), 'packages', id), data);
-      else await addDoc(collection(requireDb(), 'packages'), data);
+      const data = { ...p, packageName: p.packageName.trim(), monthlyPrice, features: features.split('\n').map((f) => f.trim()).filter(Boolean), sortOrder: Number(p.sortOrder) || 0 };
+      await saveRow('packages', id, data);
       onDone();
     } catch (err) {
       setError(friendlyError(err));
@@ -55,7 +53,7 @@ function PackageForm({ initial, id, onDone }: { initial: InternetPackage; id?: s
 }
 
 export default function Packages() {
-  const { items } = useCollection<InternetPackage>('packages', [orderBy('sortOrder')]);
+  const { items, reload } = useTable<InternetPackage>('packages', { order: 'sort_order' });
   const [editing, setEditing] = useState<{ id?: string; data: InternetPackage } | null>(null);
   return (
     <>
@@ -75,13 +73,13 @@ export default function Packages() {
             <p className="mt-2 line-clamp-3 text-sm text-slate-600">{p.description}</p>
             <div className="mt-4 flex gap-2">
               <Button size="sm" variant="ghost" className="border border-slate-200" onClick={() => setEditing({ id: p.id, data: p })}><Pencil className="size-4" /> Edit</Button>
-              <Button size="sm" variant="ghost" className="text-red-600" onClick={() => window.confirm(`Delete ${p.packageName}?`) && deleteDoc(doc(requireDb(), 'packages', p.id))}><Trash2 className="size-4" /> Delete</Button>
+              <Button size="sm" variant="ghost" className="text-red-600" onClick={() => window.confirm(`Delete ${p.packageName}?`) && deleteRow('packages', p.id).then(reload)}><Trash2 className="size-4" /> Delete</Button>
             </div>
           </article>
         ))}
       </div>
       <Drawer open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Edit package' : 'New package'}>
-        {editing && <PackageForm initial={editing.data} id={editing.id} onDone={() => setEditing(null)} />}
+        {editing && <PackageForm initial={editing.data} id={editing.id} onDone={() => { setEditing(null); reload(); }} />}
       </Drawer>
     </>
   );

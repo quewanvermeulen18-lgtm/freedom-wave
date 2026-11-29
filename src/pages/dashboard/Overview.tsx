@@ -37,7 +37,7 @@ export default function Overview() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard label="Link visits" value={profile.stats?.linkVisits ?? 0} Icon={Eye} />
+        <StatCard label="Link visits" value={profile.linkVisits ?? 0} Icon={Eye} />
         <StatCard label="Total referrals" value={stats.total} Icon={Users} hint="Enquiries generated" />
         <StatCard label="Tests booked" value={stats.booked} Icon={CalendarCheck} />
         <StatCard label="Successful installations" value={stats.installed} Icon={House} />

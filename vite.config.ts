@@ -30,7 +30,7 @@ function seoPlugin(env: Record<string, string>): Plugin {
     closeBundle() {
       writeFileSync(
         resolve(outDir, 'robots.txt'),
-        ['User-agent: *', 'Allow: /', 'Disallow: /dashboard', 'Disallow: /admin', 'Disallow: /login', 'Disallow: /register', 'Disallow: /reset-password', 'Disallow: /verify-email', 'Disallow: /ref/', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n'),
+        ['User-agent: *', 'Allow: /', 'Disallow: /dashboard', 'Disallow: /admin', 'Disallow: /login', 'Disallow: /register', 'Disallow: /reset-password', 'Disallow: /update-password', 'Disallow: /verify-email', 'Disallow: /ref/', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n'),
       );
     },
   };
@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id: string) {
-            if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) return 'firebase';
+            if (id.includes('node_modules/@supabase')) return 'supabase';
             if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts';
             return undefined;
           },
@@ -53,7 +53,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'node',
-      include: ['src/**/*.test.ts', 'shared/**/*.test.ts'],
+      include: ['src/**/*.test.ts', 'shared/**/*.test.ts', 'tests/**/*.test.ts'],
+      exclude: ['tests/**/*.rls.test.ts', 'node_modules/**'],
     },
   };
 });

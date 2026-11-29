@@ -15,21 +15,36 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: denoland/setup-deno@v2
         with:
-          distribution: temurin
-          java-version: 21
+          deno-version: v2.x
       - run: npm ci
-      - run: npm ci --prefix functions
+      - name: Shared code copied into the Edge Function is up to date
+        run: npm run check:shared
       - name: Type-check and build website
         run: npm run build
-      - name: Build Cloud Functions
-        run: npm --prefix functions run build
+      - name: Type-check server API (Edge Function)
+        run: deno check --config supabase/functions/api/deno.json supabase/functions/api/index.ts
       - name: Unit tests
         run: npm test
-      - name: Firestore security rules tests
-        run: npm run test:rules
+      - name: Start local Supabase (database, auth, email catcher)
+        run: |
+          cp supabase/functions/.env.example supabase/functions/.env
+          npm run db:start
+      - name: Serve the server API locally
+        run: |
+          npx supabase functions serve --env-file supabase/functions/.env > functions.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -s -X POST http://127.0.0.1:54321/functions/v1/api/getAvailability -H 'content-type: application/json' -d '{"data":{}}' | grep -q '"result"'; then echo ready; exit 0; fi
+            sleep 2
+          done
+          cat functions.log; exit 1
+      - name: Row Level Security tests
+        run: npm run test:rls
       - name: Install browser for end-to-end tests
         run: npx playwright install --with-deps chromium
-      - name: End-to-end tests (Firebase emulators)
+      - name: End-to-end tests
         run: npm run test:e2e
+      - name: Server API log
+        if: failure()
+        run: cat functions.log || true

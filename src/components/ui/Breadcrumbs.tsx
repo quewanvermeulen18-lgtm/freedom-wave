@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { SITE_URL } from '../../lib/firebase';
+import { SITE_URL } from '../../lib/supabase';
 
 export interface Crumb {
   label: string;

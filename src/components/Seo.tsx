@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom';
-import { SITE_URL } from '../lib/firebase';
+import { SITE_URL } from '../lib/supabase';
 import { useSettings } from '../hooks/useSiteData';
 
 /**

@@ -1,4 +1,4 @@
-import { SITE_URL } from './firebase';
+import { SITE_URL } from './supabase';
 
 export function referralUrl(code: string): string {
   return `${SITE_URL}/ref/${code}`;

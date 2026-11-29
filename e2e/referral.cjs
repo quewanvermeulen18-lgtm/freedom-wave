@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const emu = require('./emulator.cjs');
+const emu = require('./stack.cjs');
 const BASE = 'http://localhost:4173';
 const OUT = process.env.E2E_OUT || require('node:os').tmpdir();
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('  ok -', m); };
@@ -45,8 +45,8 @@ async function fillLead(p, o) {
   const r1 = await emu.get(`referrals/${lead.id}`);
   assert(r1 && r1.referredName === 'Bongani D.' && r1.referringUid === ref.uid, 'referral record created with first name + initial only');
   assert(!('email' in r1) && !('phone' in r1), 'referral record has no contact details');
-  const visits = (await emu.get(`users/${ref.uid}`)).stats;
-  console.log('  stats', JSON.stringify(visits));
+  const visits = (await emu.get(`users/${ref.uid}`)).linkVisits;
+  assert(visits === 1, `referral link visit counted (${visits})`);
 
   console.log('STEP duplicate submission (same email+phone, different referral code) keeps original attribution');
   const other = await emu.makeCustomer('other@test.co.za', 'Other');

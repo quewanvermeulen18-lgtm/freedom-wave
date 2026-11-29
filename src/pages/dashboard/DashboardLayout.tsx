@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { call } from '../../lib/api';
 import { Gauge, Link2, Settings, UserRound, Users } from 'lucide-react';
@@ -24,15 +24,26 @@ export function DashboardLayout() {
 
 /** Ensures the customer profile exists and the account is usable before showing dashboard pages. */
 export function ProfileGate() {
-  const { profile, profileLoading, user } = useAuth();
-  // After a verified email change in Firebase Auth, copy the new email onto the customer profile.
+  const { profile, profileLoading, user, refresh } = useAuth();
+  /** First visit after confirming the email: create the profile from the details given at registration. */
+  const [autoSetup, setAutoSetup] = useState<'idle' | 'running' | 'failed'>('idle');
+  useEffect(() => {
+    if (profileLoading || profile || !user || autoSetup !== 'idle') return;
+    setAutoSetup('running');
+    call('completeRegistration', {})
+      .then(() => refresh())
+      .catch(() => setAutoSetup('failed'));
+  }, [profileLoading, profile, user, autoSetup, refresh]);
+  // After a confirmed email change, copy the new login email onto the customer profile.
   useEffect(() => {
     if (profile && user?.email && profile.email !== user.email.toLowerCase()) {
-      call('updateProfile', { firstName: profile.firstName, surname: profile.surname, phone: profile.phone, ...profile.address }).catch(() => undefined);
+      call('updateProfile', { firstName: profile.firstName, surname: profile.surname, phone: profile.phone, ...profile.address })
+        .then(() => refresh())
+        .catch(() => undefined);
     }
-  }, [profile, user]);
+  }, [profile, user, refresh]);
   if (profileLoading) return <PageLoader />;
-  if (!profile) return <CompleteProfile />;
+  if (!profile) return autoSetup === 'failed' ? <CompleteProfile /> : <PageLoader />;
   if (profile.accountStatus === 'suspended') {
     return <Notice tone="error">Your account has been suspended. Please contact Freedom Wave for help.</Notice>;
   }

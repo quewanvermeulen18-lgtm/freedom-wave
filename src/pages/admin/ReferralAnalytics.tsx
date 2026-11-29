@@ -4,7 +4,7 @@ import { PageTitle } from '../../components/layout/AppShell';
 import { DataTable, FilterSelect, Toolbar } from '../../components/admin/AdminUi';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Notice } from '../../components/ui/Notice';
-import { useCollection, recentFirst, type Customer, type Referral, type Reward } from '../../hooks/useAdminData';
+import { useTable, recentFirst, type Customer, type Referral, type Reward } from '../../hooks/useAdminData';
 import { useSettings } from '../../hooks/useSiteData';
 import { call, friendlyError } from '../../lib/api';
 import { formatDate } from '../../lib/format';
@@ -15,9 +15,9 @@ const SORTS = { referrals: 'Most referrals', booked: 'Most booked tests', instal
 
 export default function ReferralAnalytics() {
   const s = useSettings();
-  const { items: referrals } = useCollection<Referral>('referrals', recentFirst());
-  const { items: customers } = useCollection<Customer>('users', recentFirst());
-  const { items: rewards } = useCollection<Reward>('rewards', recentFirst());
+  const { items: referrals } = useTable<Referral>('referrals', recentFirst());
+  const { items: customers } = useTable<Customer>('customers', recentFirst());
+  const { items: rewards, reload: reloadRewards } = useTable<Reward>('rewards', recentFirst());
   const [sort, setSort] = useState<keyof typeof SORTS>('referrals');
   const [rewardFilter, setRewardFilter] = useState('');
   const [error, setError] = useState('');
@@ -27,6 +27,7 @@ export default function ReferralAnalytics() {
     setError('');
     try {
       await call('adminUpdateReward', { rewardId: id, status });
+      await reloadRewards();
     } catch (err) {
       setError(friendlyError(err));
     }

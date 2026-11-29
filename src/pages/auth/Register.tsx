@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { createUserWithEmailAndPassword, deleteUser, sendEmailVerification } from 'firebase/auth';
 import { AuthShell } from '../../components/layout/AuthShell';
 import { CheckboxField, TextField } from '../../components/ui/Field';
 import { AddressFields } from '../../components/AddressFields';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { Seo } from '../../components/Seo';
-import { requireAuth } from '../../lib/firebase';
-import { call, friendlyError } from '../../lib/api';
+import { requireSupabase } from '../../lib/supabase';
+import { friendlyError } from '../../lib/api';
 import { hasErrors, normalizeEmail, validateRegistration, type FieldErrors } from '../../../shared/validation';
 
 export default function Register() {
@@ -32,21 +31,25 @@ export default function Register() {
     setBusy(true);
     setError('');
     try {
-      const auth = requireAuth();
-      const cred = await createUserWithEmailAndPassword(auth, normalizeEmail(f.email), f.password);
-      try {
-        await call('completeRegistration', {
-          firstName: f.firstName, surname: f.surname, phone: f.phone,
-          street: f.street, suburb: f.suburb, city: f.city, postalCode: f.postalCode,
-          popiaConsent: f.popiaConsent, marketingConsent: f.marketingConsent,
-        });
-      } catch (err) {
-        // Roll back the login so the person can simply try again.
-        await deleteUser(cred.user).catch(() => undefined);
-        throw err;
-      }
-      await sendEmailVerification(cred.user, { url: `${window.location.origin}/dashboard` }).catch(() => undefined);
-      nav('/verify-email', { replace: true });
+      const email = normalizeEmail(f.email);
+      // The details are kept with the sign-up and turned into the customer profile (customer ID + referral code)
+      // by the server the first time the person logs in after confirming their email address.
+      const { data, error: err } = await requireSupabase().auth.signUp({
+        email,
+        password: f.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/dashboard`,
+          data: {
+            firstName: f.firstName.trim(), surname: f.surname.trim(), phone: f.phone.trim(),
+            street: f.street.trim(), suburb: f.suburb.trim(), city: f.city.trim(), postalCode: f.postalCode.trim(),
+            popiaConsent: f.popiaConsent, marketingConsent: f.marketingConsent,
+          },
+        },
+      });
+      if (err) throw err;
+      // Supabase returns a user without identities when the email is already registered (without saying so publicly).
+      if (data.user && data.user.identities?.length === 0) throw { code: 'user_already_exists' };
+      nav(`/verify-email?email=${encodeURIComponent(email)}`, { replace: true });
     } catch (err) {
       setError(friendlyError(err));
     } finally {

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { CheckCircle2, Loader2, MapPin } from 'lucide-react';
 import { Seo } from '../../components/Seo';
 import { PageHero, Section, SectionHeading } from '../../components/ui/Section';
@@ -9,7 +8,7 @@ import { ButtonLink } from '../../components/ui/Button';
 import { FaqList } from '../../components/sections/Faq';
 import { CtaBanner, FreeTestBlock } from '../../components/sections/Blocks';
 import { useServiceAreas, useSettings } from '../../hooks/useSiteData';
-import { db } from '../../lib/firebase';
+import { fromRow, supabase } from '../../lib/supabase';
 import { localBusinessSchema, serviceSchema } from '../../lib/schema';
 import { COVERAGE_LABELS } from '../../../shared/domain';
 import type { ServiceArea } from '../../../shared/settings';
@@ -25,14 +24,18 @@ export default function LocationPage() {
   const [area, setArea] = useState<ServiceArea | null | undefined>(undefined);
 
   useEffect(() => {
-    if (!LOCATION_SLUG.test(slug) || !db) {
+    if (!LOCATION_SLUG.test(slug) || !supabase) {
       setArea(null);
       return;
     }
     setArea(undefined);
-    getDocs(query(collection(db, 'serviceAreas'), where('slug', '==', slug), where('published', '==', true), limit(1)))
-      .then((snap) => setArea(snap.empty ? null : (snap.docs[0].data() as ServiceArea)))
-      .catch(() => setArea(null));
+    supabase
+      .from('service_areas')
+      .select('*')
+      .eq('slug', slug)
+      .eq('published', true)
+      .maybeSingle()
+      .then(({ data }) => setArea(data ? fromRow<ServiceArea>(data) : null), () => setArea(null));
   }, [slug]);
 
   if (area === undefined) return <div className="flex min-h-[70vh] items-center justify-center pt-20 text-slate-400"><Loader2 className="size-7 animate-spin" aria-label="Loading" /></div>;

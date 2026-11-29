@@ -1,8 +1,9 @@
 const { chromium } = require('playwright');
-const emu = require('./emulator.cjs');
+const emu = require('./stack.cjs');
 const BASE = 'http://localhost:4173';
 const OUT = process.env.E2E_OUT || require('node:os').tmpdir();
-const FS = 'http://127.0.0.1:8080/v1/projects/demo-freedom-wave/databases/(default)/documents';
+const REST = `${emu.API}/rest/v1`;
+const asUser = (token, extra = {}) => ({ ...extra, headers: { apikey: emu.ANON_KEY, authorization: `Bearer ${token}`, 'content-type': 'application/json', ...(extra.headers || {}) } });
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('  ok -', m); };
 async function login(p, email) {
   await p.goto(`${BASE}/login`);
@@ -28,13 +29,16 @@ async function fillLead(p, o) {
   const ref = await emu.makeCustomer('referrer@test.co.za');
   const admin = await emu.makeCustomer('admin@test.co.za', 'Owner');
 
-  console.log('STEP customer cannot read leads / other users (rules)');
-  const r1 = await fetch(`${FS}/leads`, { headers: { authorization: `Bearer ${ref.idToken}` } });
-  assert(r1.status === 403, `customer list leads -> ${r1.status}`);
-  const r2 = await fetch(`${FS}/users/${admin.uid}`, { headers: { authorization: `Bearer ${ref.idToken}` } });
-  assert(r2.status === 403, `customer read other user -> ${r2.status}`);
-  const r3 = await fetch(`${FS}/users/${ref.uid}`, { method: 'PATCH', headers: { authorization: `Bearer ${ref.idToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ fields: { referralCode: { stringValue: 'FWAVE1' } } }) });
-  assert(r3.status === 403, `customer write own referral code -> ${r3.status}`);
+  console.log('STEP customer cannot read leads / other users (row level security)');
+  await emu.call('submitLead', { firstName: 'Seed', surname: 'Lead', email: 'seed@test.co.za', phone: '0611111111', street: '1 A St', suburb: 'Florida', city: 'Roodepoort', postalCode: '1709', popiaConsent: true, elapsedMs: 5000 });
+  const r1 = await (await fetch(`${REST}/leads?select=*`, asUser(ref.idToken))).json();
+  assert(Array.isArray(r1) && r1.length === 0, `customer sees no leads (${JSON.stringify(r1).slice(0, 80)})`);
+  const r2 = await (await fetch(`${REST}/customers?select=*&uid=eq.${admin.uid}`, asUser(ref.idToken))).json();
+  assert(Array.isArray(r2) && r2.length === 0, 'customer cannot read another customer');
+  const r3 = await fetch(`${REST}/customers?uid=eq.${ref.uid}`, asUser(ref.idToken, { method: 'PATCH', body: JSON.stringify({ referral_code: 'FWAVE1' }) }));
+  assert(r3.status >= 400 && (await emu.get(`users/${ref.uid}`)).referralCode === ref.referralCode, `customer cannot change own referral code -> ${r3.status}`);
+  const r4 = await fetch(`${REST}/admins`, asUser(ref.idToken, { method: 'POST', body: JSON.stringify({ uid: ref.uid, email: 'referrer@test.co.za', admin: true }) }));
+  assert(r4.status >= 400, `customer cannot make themselves admin -> ${r4.status}`);
   const notAdmin = await emu.call('adminUpdateLead', { leadId: 'FWL-000001', leadStatus: 'Installed' }, ref.idToken);
   assert(notAdmin.error && /PERMISSION_DENIED/.test(notAdmin.error.status), 'customer cannot call admin function');
   const notListed = await emu.call('claimAdmin', {}, ref.idToken);

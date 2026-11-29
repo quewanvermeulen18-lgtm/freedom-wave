@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 import { AuthShell } from '../../components/layout/AuthShell';
 import { TextField } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { Seo } from '../../components/Seo';
-import { requireAuth } from '../../lib/firebase';
+import { requireSupabase } from '../../lib/supabase';
 import { friendlyError } from '../../lib/api';
 import { normalizeEmail } from '../../../shared/validation';
 
@@ -25,9 +24,11 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      const cred = await signInWithEmailAndPassword(requireAuth(), normalizeEmail(email), password);
-      const token = await cred.user.getIdTokenResult();
-      nav(from || (token.claims.admin ? '/admin' : '/dashboard'), { replace: true });
+      const db = requireSupabase();
+      const { data, error: err } = await db.auth.signInWithPassword({ email: normalizeEmail(email), password });
+      if (err) throw err;
+      const { data: admin } = await db.from('admins').select('admin').eq('uid', data.user.id).maybeSingle();
+      nav(from || (admin?.admin ? '/admin' : '/dashboard'), { replace: true });
     } catch (err) {
       setError(friendlyError(err));
     } finally {

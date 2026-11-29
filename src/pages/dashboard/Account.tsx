@@ -1,18 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { EmailAuthProvider, reauthenticateWithCredential, signOut, updatePassword } from 'firebase/auth';
 import { PageTitle } from '../../components/layout/AppShell';
 import { CheckboxField, TextArea, TextField } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { useAuth } from '../../hooks/useAuth';
 import { call, friendlyError } from '../../lib/api';
-import { requireAuth } from '../../lib/firebase';
+import { requireSupabase } from '../../lib/supabase';
 
 type Msg = { tone: 'success' | 'error'; text: string } | null;
 
 export default function Account() {
-  const { user, profile } = useAuth();
+  const { user, profile, refresh } = useAuth();
   const nav = useNavigate();
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [pwBusy, setPwBusy] = useState(false);
@@ -33,8 +32,11 @@ export default function Account() {
     setPwBusy(true);
     setPwMsg(null);
     try {
-      await reauthenticateWithCredential(user!, EmailAuthProvider.credential(user!.email!, pw.current));
-      await updatePassword(user!, pw.next);
+      const db = requireSupabase();
+      const check = await db.auth.signInWithPassword({ email: user!.email!, password: pw.current });
+      if (check.error) throw check.error;
+      const { error } = await db.auth.updateUser({ password: pw.next });
+      if (error) throw error;
       setPw({ current: '', next: '', confirm: '' });
       setPwMsg({ tone: 'success', text: 'Your password has been changed.' });
     } catch (err) {
@@ -48,6 +50,7 @@ export default function Account() {
     setMkBusy(true);
     try {
       await call('updateProfile', { firstName: profile!.firstName, surname: profile!.surname, phone: profile!.phone, ...profile!.address, marketingConsent: value });
+      await refresh();
     } finally {
       setMkBusy(false);
     }
@@ -60,6 +63,7 @@ export default function Account() {
     setDelMsg(null);
     try {
       await call('requestAccountDeletion', { reason });
+      await refresh();
       setDelMsg({ tone: 'success', text: 'Your deletion request has been received. Our team will process it and confirm by email.' });
     } catch (err) {
       setDelMsg({ tone: 'error', text: friendlyError(err) });
@@ -72,6 +76,7 @@ export default function Account() {
     setDelBusy(true);
     try {
       await call('cancelAccountDeletion', {});
+      await refresh();
       setDelMsg({ tone: 'success', text: 'Your deletion request has been cancelled.' });
     } catch (err) {
       setDelMsg({ tone: 'error', text: friendlyError(err) });
@@ -106,7 +111,7 @@ export default function Account() {
 
       <section className="card mt-6 space-y-4">
         <h2 className="text-lg font-semibold">Log out</h2>
-        <Button variant="ghost" className="border border-slate-200" onClick={() => { nav('/', { replace: true }); void signOut(requireAuth()); }}>Log out of this device</Button>
+        <Button variant="ghost" className="border border-slate-200" onClick={() => { nav('/', { replace: true }); void requireSupabase().auth.signOut(); }}>Log out of this device</Button>
       </section>
 
       <section className="card mt-6 border-red-200">

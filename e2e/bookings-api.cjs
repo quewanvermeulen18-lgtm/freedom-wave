@@ -1,4 +1,4 @@
-const emu = require('./emulator.cjs');
+const emu = require('./stack.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('  ok -', m); };
 (async () => {
   const admin = (await emu.signIn('admin@test.co.za')).idToken;

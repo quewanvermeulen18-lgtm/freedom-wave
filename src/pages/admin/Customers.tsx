@@ -5,12 +5,12 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { TextField } from '../../components/ui/Field';
-import { useCollection, recentFirst, type Customer, type Referral } from '../../hooks/useAdminData';
+import { useTable, recentFirst, type Customer, type Referral } from '../../hooks/useAdminData';
 import { call, friendlyError } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { referralUrl } from '../../lib/referral';
 
-function CustomerDetail({ c, referrals }: { c: Customer & { id: string }; referrals: Referral[] }) {
+function CustomerDetail({ c, referrals, onChanged }: { c: Customer & { id: string }; referrals: Referral[]; onChanged: () => void }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -23,6 +23,7 @@ function CustomerDetail({ c, referrals }: { c: Customer & { id: string }; referr
     try {
       await call(fn, data);
       setMsg({ tone: 'success', text: ok });
+      onChanged();
     } catch (err) {
       setMsg({ tone: 'error', text: friendlyError(err) });
     } finally {
@@ -45,7 +46,7 @@ function CustomerDetail({ c, referrals }: { c: Customer & { id: string }; referr
         <Detail label="Marketing consent">{c.marketingConsent ? 'Yes' : 'No'}</Detail>
       </dl>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['Link visits', c.stats?.linkVisits ?? 0], ['Referrals', mine.length], ['Installed', installed], ['Conversion', mine.length ? `${Math.round((installed / mine.length) * 100)}%` : '0%']].map(([l, v]) => (
+        {[['Link visits', c.linkVisits ?? 0], ['Referrals', mine.length], ['Installed', installed], ['Conversion', mine.length ? `${Math.round((installed / mine.length) * 100)}%` : '0%']].map(([l, v]) => (
           <div key={l} className="rounded-xl bg-mist p-3"><p className="text-xs text-slate-500">{l}</p><p className="text-xl font-semibold">{v}</p></div>
         ))}
       </div>
@@ -90,8 +91,8 @@ function CustomerDetail({ c, referrals }: { c: Customer & { id: string }; referr
 }
 
 export default function Customers() {
-  const { items: customers } = useCollection<Customer>('users', recentFirst());
-  const { items: referrals } = useCollection<Referral>('referrals', recentFirst());
+  const { items: customers, reload } = useTable<Customer>('customers', recentFirst());
+  const { items: referrals } = useTable<Referral>('referrals', recentFirst());
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -127,7 +128,7 @@ export default function Customers() {
         ))}
       </DataTable>
       <Drawer open={!!open} onClose={() => setOpenId(null)} title={open ? `${open.firstName} ${open.surname}` : ''}>
-        {open && <CustomerDetail c={open} referrals={referrals} />}
+        {open && <CustomerDetail c={open} referrals={referrals} onChanged={reload} />}
       </Drawer>
     </>
   );

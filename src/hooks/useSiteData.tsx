@@ -1,6 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { fromRow, supabase } from '../lib/supabase';
 import {
   DEFAULT_BOOKING_SETTINGS,
   DEFAULT_SITE_SETTINGS,
@@ -15,39 +14,36 @@ interface SiteData {
   settings: SiteSettings;
   booking: BookingSettings;
   loading: boolean;
+  /** Re-reads the settings (e.g. after an admin saves them). */
+  reload: () => Promise<void>;
 }
 
 const SiteDataContext = createContext<SiteData>({
   settings: DEFAULT_SITE_SETTINGS,
   booking: DEFAULT_BOOKING_SETTINGS,
   loading: false,
+  reload: async () => undefined,
 });
 
 export function SiteDataProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState(DEFAULT_SITE_SETTINGS);
   const [booking, setBooking] = useState(DEFAULT_BOOKING_SETTINGS);
-  const [loading, setLoading] = useState(Boolean(db));
+  const [loading, setLoading] = useState(Boolean(supabase));
 
-  useEffect(() => {
-    if (!db) return;
-    const u1 = onSnapshot(
-      doc(db, 'settings', 'public'),
-      (snap) => {
-        setSettings(mergeSettings(DEFAULT_SITE_SETTINGS, snap.data()));
-        setLoading(false);
-      },
-      () => setLoading(false),
-    );
-    const u2 = onSnapshot(doc(db, 'settings', 'booking'), (snap) =>
-      setBooking(mergeSettings(DEFAULT_BOOKING_SETTINGS, snap.data())),
-    () => undefined);
-    return () => {
-      u1();
-      u2();
-    };
+  const reload = useCallback(async () => {
+    if (!supabase) return;
+    const { data } = await supabase.from('settings').select('id, data');
+    const byId = new Map((data ?? []).map((r) => [r.id as string, r.data]));
+    setSettings(mergeSettings(DEFAULT_SITE_SETTINGS, byId.get('public')));
+    setBooking(mergeSettings(DEFAULT_BOOKING_SETTINGS, byId.get('booking')));
+    setLoading(false);
   }, []);
 
-  return <SiteDataContext.Provider value={{ settings, booking, loading }}>{children}</SiteDataContext.Provider>;
+  useEffect(() => {
+    reload().catch(() => setLoading(false));
+  }, [reload]);
+
+  return <SiteDataContext.Provider value={{ settings, booking, loading, reload }}>{children}</SiteDataContext.Provider>;
 }
 
 export const useSiteData = () => useContext(SiteDataContext);
@@ -55,36 +51,37 @@ export const useSettings = () => useContext(SiteDataContext).settings;
 
 export function usePackages() {
   const [packages, setPackages] = useState<InternetPackage[]>([]);
-  const [loading, setLoading] = useState(Boolean(db));
+  const [loading, setLoading] = useState(Boolean(supabase));
   useEffect(() => {
-    if (!db) return;
-    const q = query(collection(db, 'packages'), where('active', '==', true), orderBy('sortOrder'));
-    return onSnapshot(
-      q,
-      (snap) => {
-        setPackages(snap.docs.map((d) => ({ id: d.id, ...(d.data() as InternetPackage) })));
+    if (!supabase) return;
+    supabase
+      .from('packages')
+      .select('*')
+      .eq('active', true)
+      .order('sort_order')
+      .then(({ data }) => {
+        setPackages((data ?? []).map((r) => fromRow<InternetPackage>(r)));
         setLoading(false);
-      },
-      () => setLoading(false),
-    );
+      });
   }, []);
   return { packages, loading };
 }
 
 export function useServiceAreas() {
   const [areas, setAreas] = useState<ServiceArea[]>([]);
-  const [loading, setLoading] = useState(Boolean(db));
+  const [loading, setLoading] = useState(Boolean(supabase));
   useEffect(() => {
-    if (!db) return;
-    const q = query(collection(db, 'serviceAreas'), where('published', '==', true), orderBy('city'), orderBy('suburb'));
-    return onSnapshot(
-      q,
-      (snap) => {
-        setAreas(snap.docs.map((d) => ({ id: d.id, ...(d.data() as ServiceArea) })));
+    if (!supabase) return;
+    supabase
+      .from('service_areas')
+      .select('*')
+      .eq('published', true)
+      .order('city')
+      .order('suburb')
+      .then(({ data }) => {
+        setAreas((data ?? []).map((r) => fromRow<ServiceArea>(r)));
         setLoading(false);
-      },
-      () => setLoading(false),
-    );
+      });
   }, []);
   return { areas, loading };
 }

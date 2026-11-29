@@ -8,9 +8,9 @@ import { Seo } from '../../components/Seo';
 import { useAuth } from '../../hooks/useAuth';
 import { call, friendlyError } from '../../lib/api';
 
-/** Lets an owner listed in ADMIN_EMAILS activate administrator access for their verified account. */
+/** Lets an owner on the administrator list (ADMIN_EMAILS secret or admin_allowlist table) activate administrator access for their verified account. */
 export default function ClaimAdmin() {
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, loading, refresh } = useAuth();
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -23,7 +23,7 @@ export default function ClaimAdmin() {
     setError('');
     try {
       await call('claimAdmin', {});
-      await user!.getIdToken(true);
+      await refresh();
       nav('/admin', { replace: true });
     } catch (err) {
       setError(friendlyError(err));

@@ -1,15 +1,11 @@
 const { chromium } = require('playwright');
 const BASE = 'http://localhost:4173';
-const FS = 'http://127.0.0.1:8080/v1/projects/demo-freedom-wave/databases/(default)/documents';
+const stack = require('./stack.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('  ok -', m); };
-const sv = (v) => (typeof v === 'boolean' ? { booleanValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(sv) } } : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, sv(x)])) } } : { stringValue: String(v) });
-async function put(path, obj) {
-  await fetch(`${FS}/${path}`, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, sv(v)])) }) });
-}
 (async () => {
   const area = { suburb: 'Florida', city: 'Roodepoort', coverageStatus: 'available', availableServices: ['Home internet'], seoTitle: '', seoDescription: '', localInfo: 'Test local information paragraph about connectivity in Florida, Roodepoort. '.repeat(2), faqs: [] };
-  await put('serviceAreas/a1', { ...area, slug: 'internet-in-florida', published: true });
-  await put('serviceAreas/a2', { ...area, suburb: 'Hidden', slug: 'internet-in-hidden', published: false });
+  await stack.putArea({ ...area, slug: 'internet-in-florida', published: true });
+  await stack.putArea({ ...area, suburb: 'Hidden', slug: 'internet-in-hidden', published: false });
   const b = await chromium.launch();
   const p = await b.newPage();
   await p.goto(`${BASE}/internet-in-florida`);
@@ -27,7 +23,10 @@ async function put(path, obj) {
   assert(true, 'unpublished area page is 404');
   await p.goto(`${BASE}/internet-in-nowhere`);
   await p.getByText('This page has lost its signal').waitFor({ timeout: 15000 });
-  const xml = await (await fetch('http://127.0.0.1:5001/demo-freedom-wave/africa-south1/sitemap')).text();
+  // The sitemap function that Vercel runs at /sitemap.xml
+  process.env.VITE_SITE_URL = BASE;
+  const { GET } = await import('../api/sitemap.ts');
+  const xml = await (await GET()).text();
   assert(xml.includes('/internet-in-florida') && !xml.includes('hidden') && xml.includes('/packages'), 'sitemap lists published areas only');
   await p.goto(`${BASE}/`);
   for (const path of ['/', '/about', '/packages', '/coverage', '/free-wifi-test', '/referral-programme', '/contact']) {

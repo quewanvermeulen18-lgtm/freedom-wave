@@ -1,70 +1,81 @@
-# Firebase setup (one-time)
+# Setting up Freedom Wave (Supabase + Vercel)
 
-This guide connects the Freedom Wave website to your own Firebase project. Allow about 45 minutes. You only need a Google account and a computer with [Node.js 22](https://nodejs.org) installed.
+This takes about 30 minutes and costs nothing on the free plans. You need: a GitHub account (you have one), a
+**Supabase** account (database, logins, server API) and a **Vercel** account (hosts the website).
 
-> **Cost:** Cloud Functions (the secure server code) and the nightly privacy clean-up need Firebase's **Blaze (pay-as-you-go)** plan. A small business site normally stays inside the free monthly allowance, but Google asks for a card. Set a budget alert (step 2).
+> **Never share these:** the database password, the `service_role` / secret key, or a Supabase access token.
+> They go only into the private "Secrets" settings described below. The two values the website needs
+> (Project URL and publishable/anon key) are public and safe.
 
-## 1. Create the Firebase project
+## 1. Create the Supabase project
 
-1. Go to <https://console.firebase.google.com> and click **Create a project**.
-2. Name it, for example `freedom-wave`. Note the **Project ID** shown under the name (e.g. `freedom-wave-1a2b3`). You need it later.
-3. Google Analytics is optional. You can switch it on here or later.
+1. Sign up at <https://supabase.com> and click **New project**.
+2. Name: `freedom-wave`. Region: **Cape Town (af-south-1)** if offered, otherwise the closest one.
+3. Choose a strong **database password** and save it in a password manager.
+4. When the project is ready, note two things from **Project Settings**:
+   - **General → Reference ID** (looks like `abcdefghijklmnop`)
+   - **API Keys** (older dashboards: **API**): the **Project URL** and the **publishable** key (or the legacy `anon` key)
 
-## 2. Upgrade to Blaze and set a budget alert
+## 2. Let GitHub install the database and server API for you
 
-1. In the Firebase console, click the **Spark** plan badge (bottom left), then **Upgrade** › **Blaze**.
-2. In Google Cloud Billing, open **Budgets & alerts** and create a budget (for example R200 a month) with email alerts.
+1. Create an access token at <https://supabase.com/dashboard/account/tokens> (name it `github-deploy`).
+2. In GitHub open the `freedom-wave` repository → **Settings → Secrets and variables → Actions → New repository secret** and add:
 
-## 3. Turn on the services
+   | Name | Value |
+   | --- | --- |
+   | `SUPABASE_ACCESS_TOKEN` | the token from step 1 |
+   | `SUPABASE_PROJECT_ID` | the Reference ID |
+   | `SUPABASE_DB_PASSWORD` | the database password |
 
-| Service | Where | What to choose |
-| --- | --- | --- |
-| **Authentication** | Build › Authentication › Get started › Sign-in method | Enable **Email/Password** (leave "Email link" off) |
-| **Firestore** | Build › Firestore Database › Create database | **Production mode**, location **africa-south1 (Johannesburg)** |
-| **Hosting** | Build › Hosting › Get started | Just click through. The website is deployed later from the command line. |
-| Storage (optional) | Build › Storage | Only needed if you later want to upload logos/images |
+3. Go to **Actions → Deploy database and server API to Supabase → Run workflow**. It creates every table, the
+   security rules, the daily POPIA clean-up job and the `api` server function. It also runs automatically
+   whenever these files change on `main`.
 
-> The Firestore location can't be changed later. `africa-south1` keeps South African data close to your users. If it isn't offered, choose `europe-west1`. In that case also change the functions region (see [ENVIRONMENT.md](ENVIRONMENT.md#region)).
+## 3. Server API secrets
 
-## 4. Register the web app and copy its keys
+Supabase → **Edge Functions → Secrets** (or **Project Settings → Edge Functions**), add:
 
-1. Project settings (gear icon) › **General** › **Your apps** › click the **</>** (Web) icon.
-2. Give it a nickname (e.g. `freedom-wave-web`). Tick **Firebase Hosting** if asked. Click **Register app**.
-3. Firebase shows a `firebaseConfig` block like this:
+| Name | Value |
+| --- | --- |
+| `ADMIN_EMAILS` | the email address(es) allowed to become administrator, comma-separated, e.g. `you@gmail.com` |
+| `IP_HASH_SALT` | any long random text (used to rate-limit abuse without storing IP addresses) |
+| `ALLOWED_ORIGINS` | your website address, e.g. `https://freedom-wave.vercel.app` (add your own domain later, comma-separated) |
 
-```js
-const firebaseConfig = {
-  apiKey: "AIza...",
-  authDomain: "freedom-wave-1a2b3.firebaseapp.com",
-  projectId: "freedom-wave-1a2b3",
-  storageBucket: "freedom-wave-1a2b3.firebasestorage.app",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abc123",
-  measurementId: "G-XXXXXXX"   // only if Analytics is on
-};
-```
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_DB_URL` are provided to the function automatically.
 
-4. In the project folder, copy `.env.example` to `.env.production.local` and paste each value into the matching line (see [ENVIRONMENT.md](ENVIRONMENT.md)).
+## 4. Put the website on Vercel
 
-These web keys are **public identifiers**. They are safe in the browser because the Firestore security rules and Cloud Functions decide what anyone can do. **Never** download or paste a *service account* / Admin SDK key into this project. It isn't needed.
+1. Sign up at <https://vercel.com> with your GitHub account and click **Add New → Project → Import** `freedom-wave`.
+2. Before deploying, open **Environment Variables** and add:
 
-## 5. Server settings for Cloud Functions
+   | Name | Value |
+   | --- | --- |
+   | `VITE_SUPABASE_URL` | the Project URL |
+   | `VITE_SUPABASE_PUBLISHABLE_KEY` | the publishable (or anon) key |
+   | `VITE_SITE_URL` | `https://<your-project>.vercel.app` (change it when you add a domain) |
 
-Copy `functions/.env.example` to `functions/.env.<your-project-id>` (for example `functions/.env.freedom-wave-1a2b3`) and fill in:
+3. Click **Deploy**. Vercel rebuilds the site automatically whenever `main` changes.
 
-| Name | Example | Purpose |
-| --- | --- | --- |
-| `ADMIN_EMAILS` | `owner@freedomwave.co.za, manager@freedomwave.co.za` | Who may activate admin access |
-| `SITE_URL` | `https://freedomwave.co.za` | Used in the sitemap |
-| `IP_HASH_SALT` | a long random string | Lets rate limiting work without storing visitor IP addresses |
+## 5. Login emails
 
-## 6. Point the project files at your Firebase project
+1. Supabase → **Authentication → URL Configuration**: set **Site URL** to your website address and add
+   `https://<your-site>/**` under **Redirect URLs**.
+2. Supabase → **Authentication → Sign In / Providers → Email**: keep **Confirm email** switched on.
+3. **Important:** Supabase's built-in email sender is only for testing (a handful of emails per hour, and on
+   newer projects only to your own team's addresses). Before real customers register, connect an email
+   service under **Authentication → Emails → SMTP Settings**. Free options: Resend, Brevo or Mailgun.
+   You need the SMTP host, port, username, password and a sender address on a domain you control.
 
-Edit `.firebaserc` and replace `your-firebase-project-id` with your Project ID.
+## 6. Become the administrator
 
-## 7. Authorised domains and emails
+1. Register on the website with an email listed in `ADMIN_EMAILS` and confirm it.
+2. Open `https://<your-site>/admin`. Click **Activate admin access**.
+3. Fill in **Admin → Settings** (contact details, WhatsApp, booking hours, referral rewards),
+   then add your **Packages** and **Service areas**. Nothing is invented: the site shows only what you enter.
 
-1. Authentication › **Settings** › **Authorized domains**: add your real domain (e.g. `freedomwave.co.za` and `www.freedomwave.co.za`) once you have connected it (see [DEPLOYMENT.md](DEPLOYMENT.md#custom-domain)).
-2. Authentication › **Templates**: set the sender name to *Freedom Wave* and customise the verification and password-reset emails if you like.
+You can add more administrators later under **Admin → Team & admins**.
 
-Then continue with **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+## Custom domain (later)
+
+Vercel → Project → **Settings → Domains** → add your domain and follow the DNS steps. Then update
+`VITE_SITE_URL` in Vercel, the Site URL and Redirect URLs in Supabase, and `ALLOWED_ORIGINS`, and redeploy.

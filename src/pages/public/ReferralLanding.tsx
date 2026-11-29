@@ -7,7 +7,7 @@ import { Notice } from '../../components/ui/Notice';
 import { HeroIllustration } from '../../components/illustrations/HeroIllustration';
 import { call } from '../../lib/api';
 import { saveReferralCode } from '../../lib/attribution';
-import { isFirebaseConfigured } from '../../lib/firebase';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import { REFERRAL_CODE_PATTERN } from '../../../shared/domain';
 import { useSettings } from '../../hooks/useSiteData';
 
@@ -15,7 +15,7 @@ export default function ReferralLanding() {
   const s = useSettings();
   const { code: raw = '' } = useParams();
   const code = raw.trim().toUpperCase();
-  const [state, setState] = useState<'checking' | 'valid' | 'invalid'>(REFERRAL_CODE_PATTERN.test(code) && isFirebaseConfigured ? 'checking' : 'invalid');
+  const [state, setState] = useState<'checking' | 'valid' | 'invalid'>(REFERRAL_CODE_PATTERN.test(code) && isSupabaseConfigured ? 'checking' : 'invalid');
 
   useEffect(() => {
     if (state !== 'checking') return;

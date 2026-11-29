@@ -1,18 +1,20 @@
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { PageTitle } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { useCollection, recentFirst } from '../../hooks/useAdminData';
+import { useTable, recentFirst } from '../../hooks/useAdminData';
 import { useAuth } from '../../hooks/useAuth';
-import { requireDb } from '../../lib/firebase';
+import { requireSupabase } from '../../lib/supabase';
 import { formatDate } from '../../lib/format';
 
-interface Message { name: string; email: string; phone: string | null; message: string; status: 'new' | 'handled'; createdAt?: { toDate: () => Date } }
+interface Message { name: string; email: string; phone: string | null; message: string; status: 'new' | 'handled'; createdAt?: string }
 
 export default function Messages() {
-  const { items } = useCollection<Message>('messages', recentFirst(500));
+  const { items, reload } = useTable<Message>('messages', recentFirst(500));
   const { user } = useAuth();
-  const mark = (id: string, status: 'new' | 'handled') => updateDoc(doc(requireDb(), 'messages', id), { status, handledBy: user?.email ?? null, handledAt: serverTimestamp() });
+  const mark = async (id: string, status: 'new' | 'handled') => {
+    await requireSupabase().from('messages').update({ status, handled_by: user?.email ?? null, handled_at: new Date().toISOString() }).eq('id', id);
+    await reload();
+  };
   return (
     <>
       <PageTitle title="Messages" intro="Contact form submissions." />

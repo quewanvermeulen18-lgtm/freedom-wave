@@ -15,4 +15,5 @@ serviceAccount*.json
 functions/src/shared
 functions/.env.*
 !functions/.env.example
+!functions/.env.demo-freedom-wave
 .emulator-data

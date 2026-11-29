@@ -1,4 +1,5 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type SelectHTMLAttributes } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type SelectHTMLAttributes } from 'react';
 
 interface FieldProps {
   label: string;
@@ -9,19 +10,41 @@ interface FieldProps {
 
 export function TextField({ label, error, hint, className = '', ...input }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
+  const isPassword = input.type === 'password';
+  const [visible, setVisible] = useState(false);
+  const field = (
+    <input
+      id={id}
+      className={`input ${error ? 'input-error' : ''} ${isPassword ? 'pr-12' : ''}`}
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
+      {...input}
+      type={isPassword && visible ? 'text' : input.type}
+    />
+  );
   return (
     <div className={className}>
       <label htmlFor={id} className="label">
         {label}
         {input.required && <span className="text-red-500" aria-hidden> *</span>}
       </label>
-      <input
-        id={id}
-        className={`input ${error ? 'input-error' : ''}`}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
-        {...input}
-      />
+      {isPassword ? (
+        <div className="relative">
+          {field}
+          <button
+            type="button"
+            onClick={() => setVisible((v) => !v)}
+            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-pressed={visible}
+            aria-controls={id}
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            {visible ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+          </button>
+        </div>
+      ) : (
+        field
+      )}
       {error ? (
         <p id={`${id}-err`} className="mt-1.5 text-sm text-red-600">{error}</p>
       ) : hint ? (

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { PageLoader } from './components/ui/PageLoader';
-import { RequireVerifiedUser } from './components/guards';
+import { RequireAdmin, RequireVerifiedUser } from './components/guards';
 import { PublicLayout, RootLayout } from './components/layout/Layout';
 import Home from './pages/public/Home';
 import NotFound from './pages/public/NotFound';
@@ -26,6 +26,19 @@ const Referrals = lazy(() => import('./pages/dashboard/Referrals'));
 const Profile = lazy(() => import('./pages/dashboard/Profile'));
 const Account = lazy(() => import('./pages/dashboard/Account'));
 const ReferralLanding = lazy(() => import('./pages/public/ReferralLanding'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const ClaimAdmin = lazy(() => import('./pages/admin/ClaimAdmin'));
+const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
+const AdminLeads = lazy(() => import('./pages/admin/Leads'));
+const AdminBookings = lazy(() => import('./pages/admin/Bookings'));
+const AdminCustomers = lazy(() => import('./pages/admin/Customers'));
+const AdminReferrals = lazy(() => import('./pages/admin/ReferralAnalytics'));
+const AdminMessages = lazy(() => import('./pages/admin/Messages'));
+const AdminPackages = lazy(() => import('./pages/admin/Packages'));
+const AdminAreas = lazy(() => import('./pages/admin/ServiceAreas'));
+const AdminSettings = lazy(() => import('./pages/admin/Settings'));
+const AdminTeam = lazy(() => import('./pages/admin/Team'));
+const AdminNotifications = lazy(() => import('./pages/admin/Notifications'));
 const Terms = lazy(() => import('./pages/public/Legal').then((m) => ({ default: m.Terms })));
 
 const s = (el: React.ReactNode) => <Suspense fallback={<PageLoader />}>{el}</Suspense>;
@@ -56,6 +69,28 @@ const router = createBrowserRouter([
               { path: 'account', element: s(<Account />) },
             ],
           },
+        ],
+      },
+      { path: 'admin/claim', element: s(<ClaimAdmin />) },
+      {
+        path: 'admin',
+        element: s(
+          <RequireAdmin>
+            <AdminLayout />
+          </RequireAdmin>,
+        ),
+        children: [
+          { index: true, element: s(<AdminOverview />) },
+          { path: 'leads', element: s(<AdminLeads />) },
+          { path: 'bookings', element: s(<AdminBookings />) },
+          { path: 'customers', element: s(<AdminCustomers />) },
+          { path: 'referrals', element: s(<AdminReferrals />) },
+          { path: 'messages', element: s(<AdminMessages />) },
+          { path: 'packages', element: s(<AdminPackages />) },
+          { path: 'areas', element: s(<AdminAreas />) },
+          { path: 'settings', element: s(<AdminSettings />) },
+          { path: 'team', element: s(<AdminTeam />) },
+          { path: 'notifications', element: s(<AdminNotifications />) },
         ],
       },
       {

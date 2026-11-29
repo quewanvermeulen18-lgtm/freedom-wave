@@ -31,7 +31,7 @@ export type ReferralStatus = (typeof REFERRAL_STATUSES)[number];
 export const REWARD_STATUSES = ['Eligible', 'Approved', 'Paid', 'Rejected'] as const;
 export type RewardStatus = (typeof REWARD_STATUSES)[number];
 
-export const ACCOUNT_STATUSES = ['active', 'suspended', 'deletion_requested'] as const;
+export const ACCOUNT_STATUSES = ['active', 'suspended', 'deletion_requested', 'deleted'] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
 export const COVERAGE_STATUSES = ['available', 'limited', 'coming_soon', 'unavailable'] as const;

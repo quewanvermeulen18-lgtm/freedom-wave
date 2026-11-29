@@ -37,7 +37,7 @@ export default function ReferralLanding() {
       <Seo title="Discover Better Internet With Freedom Wave" description={`You've been referred to ${s.businessName}. Check internet availability at your address and book a free WiFi test.`} noindex path="/referral-programme" />
       <section className="bg-hero pb-16 pt-28 text-white sm:pt-36">
         <div className="container-fw grid items-start gap-10 lg:grid-cols-[1fr_1.1fr]">
-          <div className="lg:sticky lg:top-28">
+          <div className="min-w-0 lg:sticky lg:top-28">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-sm text-slate-200">
               <Gift className="size-4 text-brand" aria-hidden /> Personal invitation
             </p>
@@ -52,7 +52,7 @@ export default function ReferralLanding() {
             </ul>
             <HeroIllustration className="mt-8 hidden w-full max-w-md lg:block" />
           </div>
-          <div className="rounded-3xl bg-white p-6 text-ink shadow-2xl sm:p-8" id="enquiry">
+          <div className="min-w-0 rounded-3xl bg-white p-6 text-ink shadow-2xl sm:p-8" id="enquiry">
             {state === 'checking' ? (
               <div className="flex items-center justify-center gap-2 py-16 text-slate-500"><Loader2 className="size-5 animate-spin" /> Checking your invitation…</div>
             ) : (

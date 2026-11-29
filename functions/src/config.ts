@@ -1,4 +1,4 @@
-import { defineList, defineString } from 'firebase-functions/params';
+import { defineString } from 'firebase-functions/params';
 
 /**
  * Region for all functions. Must match VITE_FUNCTIONS_REGION in the website's environment.
@@ -11,7 +11,11 @@ export const REGION = 'africa-south1';
  * Comma-separated list of email addresses allowed to claim the administrator role (verified emails only).
  * Set during `firebase deploy` (you will be prompted) or in functions/.env.<projectId>.
  */
-export const ADMIN_EMAILS = defineList('ADMIN_EMAILS');
+export const ADMIN_EMAILS = defineString('ADMIN_EMAILS', { default: '' });
+
+export function adminEmailList(): string[] {
+  return ADMIN_EMAILS.value().split(/[,;\s]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
+}
 
 /** Public website address, e.g. https://freedomwave.co.za (used in the sitemap and notification links). */
 export const SITE_URL = defineString('SITE_URL', { default: 'https://example.com' });

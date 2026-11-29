@@ -63,7 +63,7 @@ jobs:
         run: supabase link --project-ref "$PROJECT_ID"
       - name: Apply database changes (tables, security rules, daily clean-up job)
         if: steps.check.outputs.ready == 'true'
-        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Deploy the server API
         if: steps.check.outputs.ready == 'true'
-        run: supabase functions deploy api --project-ref "$PROJECT_ID" --no-verify-jwt
+        run: supabase functions deploy api --project-ref "$PROJECT_ID" --no-verify-jwt --yes

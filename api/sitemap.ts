@@ -40,8 +40,8 @@ export function buildSitemap(siteUrl: string, areas: { slug: string; updated_at?
 export async function GET(): Promise<Response> {
   const env = process.env;
   const site = (env.VITE_SITE_URL || 'https://example.com').replace(/\/$/, '');
-  const url = (env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
-  const key = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || '';
+  const url = (env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+  const key = (env.VITE_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
   let areas: { slug: string; updated_at?: string | null }[] = [];
   if (url && key) {
     const headers: Record<string, string> = { apikey: key };

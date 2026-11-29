@@ -9,7 +9,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   const b = await chromium.launch();
   const p = await b.newPage();
   await p.goto(`${BASE}/`);
-  await p.getByRole('heading', { name: 'Welcome back' }).waitFor({ timeout: 15000 });
+  await p.getByRole('heading', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 });
   assert((await p.locator('meta[name=robots]').getAttribute('content'))?.includes('noindex'), 'login page is not indexed');
   for (const path of ['/home', '/packages', '/coverage', '/internet-in-florida']) {
     await p.goto(BASE + path);

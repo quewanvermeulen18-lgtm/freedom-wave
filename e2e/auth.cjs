@@ -26,7 +26,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.waitForURL(BASE + '/');
   assert(true, 'old website pages open the login page');
   await p.goto(BASE + '/');
-  await p.getByRole('heading', { name: 'Welcome back' }).waitFor();
+  await p.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   await p.getByRole('link', { name: 'Create an account' }).click();
   await p.waitForURL('**/register');
   assert(true, 'site opens on the login page, which links to create account');

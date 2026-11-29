@@ -16,13 +16,15 @@ export function AuthShell({ title, intro, children, wide }: { title: string; int
   // Go back to the previous page; if the visitor arrived here directly (e.g. from an email link), go to the login page.
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/'));
   return (
-    <div className="relative min-h-dvh bg-white lg:grid lg:grid-cols-[minmax(0,560px)_1fr] xl:grid-cols-[minmax(0,620px)_1fr]">
-      {/* Animation: a band on top on phones, the whole right side on larger screens */}
-      <div className="pointer-events-none h-40 sm:h-52 lg:sticky lg:top-0 lg:order-2 lg:h-dvh">
+    <div className="relative min-h-dvh bg-white">
+      {/* The animation fills the whole screen and moves behind the see-through sign-in panel */}
+      <div className="pointer-events-none fixed inset-0">
         <DotWaves />
       </div>
-      <main className="relative z-10 -mt-10 rounded-t-3xl bg-white px-5 pb-12 pt-8 shadow-[0_-12px_40px_-24px_rgba(11,15,25,0.35)] sm:px-10 lg:order-1 lg:mt-0 lg:min-h-dvh lg:rounded-none lg:border-r lg:border-slate-100 lg:px-14 lg:pt-12 lg:shadow-none">
-        <div className={`mx-auto ${wide ? 'max-w-xl' : 'max-w-md'}`}>
+      <main className="relative z-10 min-h-dvh px-5 pb-12 pt-8 sm:px-10 lg:w-[560px] lg:px-14 lg:pt-12 xl:w-[620px]">
+        <div
+          className={`mx-auto rounded-3xl border border-white/60 bg-white/25 p-6 shadow-[0_20px_60px_-30px_rgba(11,15,25,0.35)] backdrop-blur-[3px] sm:p-8 ${wide ? 'max-w-xl' : 'max-w-md'}`}
+        >
           <div className="mb-10 flex items-center justify-between gap-4">
             <Link to="/" className="inline-block">
               <Logo dark={false} />
@@ -30,7 +32,7 @@ export function AuthShell({ title, intro, children, wide }: { title: string; int
             <button
               type="button"
               onClick={goBack}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-ink hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-4 py-2 text-sm font-medium text-ink hover:bg-white"
             >
               <ArrowLeft className="size-4" aria-hidden />
               Back
@@ -44,7 +46,7 @@ export function AuthShell({ title, intro, children, wide }: { title: string; int
             </Notice>
           )}
           <div className="mt-8">{children}</div>
-          <p className="mt-10 text-center text-sm text-slate-500">
+          <p className="mt-10 text-center text-sm text-slate-600">
             <Link to="/privacy-policy" className="hover:text-ink">Privacy</Link>
             <span aria-hidden> · </span>
             <Link to="/terms" className="hover:text-ink">Terms</Link>

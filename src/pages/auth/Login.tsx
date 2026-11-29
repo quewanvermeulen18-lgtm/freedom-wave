@@ -37,7 +37,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title="Welcome back" intro="Log in to your Freedom Wave account.">
+    <AuthShell title="Sign in" intro="Sign in to your Freedom Wave account.">
       <Seo title="Log in" noindex />
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         <TextField label="Email address" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -48,12 +48,12 @@ export default function Login() {
         {error && <Notice tone="error">{error}</Notice>}
         <Button type="submit" size="lg" loading={busy} className="w-full">Log in</Button>
         <div className="relative py-1 text-center text-sm text-slate-500">
-          <span className="relative z-10 bg-white px-3">New to Freedom Wave?</span>
+          <span className="relative z-10 rounded-full bg-white/80 px-3">New to Freedom Wave?</span>
           <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-slate-200" />
         </div>
         <Link
           to="/register"
-          className="flex w-full items-center justify-center rounded-full border-2 border-ink px-6 py-3 font-semibold text-ink transition hover:bg-ink hover:text-white"
+          className="flex w-full items-center justify-center rounded-full border-2 border-ink bg-white/70 px-6 py-3 font-semibold text-ink transition hover:bg-ink hover:text-white"
         >
           Create an account
         </Link>

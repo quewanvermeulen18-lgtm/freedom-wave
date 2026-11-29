@@ -96,7 +96,7 @@ export function LeadFlow({ referralCode, source, packageInterest, autoBook }: { 
             <p className="mt-3 text-slate-600">You already have a free WiFi test booking request with us. Our team will be in touch to confirm it.</p>
           )}
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <ButtonLink to="/home" variant="ghost" className="border border-slate-200">Back to home</ButtonLink>
+            <ButtonLink to="/" variant="ghost" className="border border-slate-200">Log in</ButtonLink>
             <ButtonLink to="/register">Create an account & refer friends</ButtonLink>
           </div>
         </div>

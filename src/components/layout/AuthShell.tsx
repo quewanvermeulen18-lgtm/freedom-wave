@@ -13,8 +13,8 @@ import { isSupabaseConfigured } from '../../lib/supabase';
 export function AuthShell({ title, intro, children, wide }: { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
-  // Go back to the previous page; if the visitor arrived here directly (e.g. from an email link), go to the website.
-  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/home'));
+  // Go back to the previous page; if the visitor arrived here directly (e.g. from an email link), go to the login page.
+  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/'));
   return (
     <div className="relative min-h-dvh bg-white lg:grid lg:grid-cols-[minmax(0,560px)_1fr] xl:grid-cols-[minmax(0,620px)_1fr]">
       {/* Animation: a band on top on phones, the whole right side on larger screens */}
@@ -45,8 +45,6 @@ export function AuthShell({ title, intro, children, wide }: { title: string; int
           )}
           <div className="mt-8">{children}</div>
           <p className="mt-10 text-center text-sm text-slate-500">
-            <Link to="/home" className="hover:text-ink">Visit our website</Link>
-            <span aria-hidden> · </span>
             <Link to="/privacy-policy" className="hover:text-ink">Privacy</Link>
             <span aria-hidden> · </span>
             <Link to="/terms" className="hover:text-ink">Terms</Link>

@@ -137,8 +137,8 @@ export function Terms() {
             <li>Self-referrals, duplicate enquiries and referrals obtained through spam or misleading claims do not qualify.</li>
             <li>A referral is attributed to the referral code used when the enquiry is first submitted, and this cannot be changed afterwards.</li>
             <li>
-              Rewards, where offered, only become eligible once {s.businessName} confirms the referred person's qualifying installation. Reward terms are set out on
-              the <Link to="/referral-programme">Referral Programme</Link> page and may be changed or withdrawn for future referrals.
+              Rewards, where offered, only become eligible once {s.businessName} confirms the referred person's qualifying installation. Reward terms are shown in your
+              account dashboard and may be changed or withdrawn for future referrals.
             </li>
             <li>Our decision on the validity of a referral is final, subject to applicable law.</li>
           </ul>

@@ -6,13 +6,8 @@ import { ButtonLink } from '../ui/Button';
 import { useSettings } from '../../hooks/useSiteData';
 import { useAuth } from '../../hooks/useAuth';
 
-export const NAV_LINKS = [
-  { to: '/packages', label: 'Packages' },
-  { to: '/coverage', label: 'Coverage' },
-  { to: '/free-wifi-test', label: 'Free WiFi Test' },
-  { to: '/referral-programme', label: 'Refer & Earn' },
-  { to: '/about', label: 'About' },
-  { to: '/contact', label: 'Contact' },
+/** The public website pages are switched off (the site opens on the login page), so there are no menu links. */
+export const NAV_LINKS: { to: string; label: string }[] = [
 ];
 
 export function Header() {
@@ -81,7 +76,7 @@ export function Header() {
       {open && (
         <div id="mobile-menu" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-ink lg:hidden">
           <nav aria-label="Mobile" className="container-fw flex flex-col gap-1 py-6">
-            {[{ to: '/', label: 'Home' }, ...NAV_LINKS].map((l) => (
+            {NAV_LINKS.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
@@ -96,9 +91,6 @@ export function Header() {
             <div className="mt-6 grid gap-3">
               <ButtonLink to="/check-availability" size="lg">
                 Check Availability
-              </ButtonLink>
-              <ButtonLink to="/free-wifi-test" variant="outline-light" size="lg">
-                Book Your Free WiFi Test
               </ButtonLink>
               <ButtonLink to={accountTo} variant="ghost" size="lg" className="text-white hover:bg-white/5">
                 <UserRound className="size-5" aria-hidden /> {accountLabel}

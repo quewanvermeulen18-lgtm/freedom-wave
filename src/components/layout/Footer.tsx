@@ -2,12 +2,11 @@ import { Link } from 'react-router-dom';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { FacebookIcon, InstagramIcon, LinkedinIcon, TiktokIcon, WhatsappIcon, XIcon, YoutubeIcon } from '../ui/BrandIcons';
 import { Logo } from '../ui/Logo';
-import { useServiceAreas, useSettings } from '../../hooks/useSiteData';
+import { useSettings } from '../../hooks/useSiteData';
 import { telLink, whatsappLink } from '../../lib/contact';
 
 export function Footer() {
   const s = useSettings();
-  const { areas } = useServiceAreas();
   const wa = whatsappLink(s.contact.whatsapp);
   const socials = [
     { href: s.social.facebook, label: 'Facebook', Icon: FacebookIcon },
@@ -45,21 +44,12 @@ export function Footer() {
         <div>
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Internet</h2>
           <ul className="space-y-2.5 text-sm">
-            <li><Link className="hover:text-white" to="/packages">Internet packages</Link></li>
-            <li><Link className="hover:text-white" to="/coverage">Coverage areas</Link></li>
             <li><Link className="hover:text-white" to="/check-availability">Check availability</Link></li>
-            <li><Link className="hover:text-white" to="/free-wifi-test">Free WiFi test</Link></li>
-            {areas.slice(0, 6).map((a) => (
-              <li key={a.slug}><Link className="hover:text-white" to={`/${a.slug}`}>Internet in {a.suburb}</Link></li>
-            ))}
           </ul>
         </div>
         <div>
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Company</h2>
           <ul className="space-y-2.5 text-sm">
-            <li><Link className="hover:text-white" to="/about">About us</Link></li>
-            <li><Link className="hover:text-white" to="/referral-programme">Referral programme</Link></li>
-            <li><Link className="hover:text-white" to="/contact">Contact us</Link></li>
             <li><Link className="hover:text-white" to="/login">Customer login</Link></li>
             <li><Link className="hover:text-white" to="/privacy-policy">Privacy policy</Link></li>
             <li><Link className="hover:text-white" to="/terms">Terms &amp; conditions</Link></li>
@@ -82,9 +72,6 @@ export function Footer() {
             )}
             {s.contact.hours && (
               <li className="flex gap-2.5"><Clock className="size-4 shrink-0 text-brand" aria-hidden /><span className="whitespace-pre-line">{s.contact.hours}</span></li>
-            )}
-            {!s.contact.phone && !s.contact.email && !wa && (
-              <li><Link className="hover:text-white" to="/contact">Send us a message</Link></li>
             )}
           </ul>
         </div>

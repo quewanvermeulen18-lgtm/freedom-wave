@@ -3,40 +3,56 @@ import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../ui/Logo';
 import { Notice } from '../ui/Notice';
+import { DotWaves } from '../visual/DotWaves';
 import { isSupabaseConfigured } from '../../lib/supabase';
 
+/**
+ * Layout for login, create account and the other account pages:
+ * the form sits on the left, and an animated field of blue and black dots flows to the right on a white background.
+ */
 export function AuthShell({ title, intro, children, wide }: { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
-  // Go back to the previous page; if the visitor arrived here directly (e.g. from an email link), go to the home page.
+  // Go back to the previous page; if the visitor arrived here directly (e.g. from an email link), go to the login page.
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/'));
   return (
-    <div className="bg-hero min-h-dvh px-4 py-10 sm:py-16">
-      <div className={`mx-auto ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
-        <div className="mb-8 flex items-center justify-between gap-4">
-          <Link to="/" className="inline-block">
-            <Logo />
-          </Link>
-          <button
-            type="button"
-            onClick={goBack}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20"
-          >
-            <ArrowLeft className="size-4" aria-hidden />
-            Back
-          </button>
-        </div>
-        <div className="rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
-          <h1 className="text-2xl font-semibold text-ink">{title}</h1>
+    <div className="relative min-h-dvh bg-white">
+      {/* The animation fills the whole screen and moves behind the see-through sign-in panel */}
+      <div className="pointer-events-none fixed inset-0">
+        <DotWaves />
+      </div>
+      <main className="relative z-10 min-h-dvh px-5 pb-12 pt-8 sm:px-10 lg:w-[560px] lg:px-14 lg:pt-12 xl:w-[620px]">
+        <div
+          className={`mx-auto rounded-3xl border border-white/60 bg-white/25 p-6 shadow-[0_20px_60px_-30px_rgba(11,15,25,0.35)] backdrop-blur-[3px] sm:p-8 ${wide ? 'max-w-xl' : 'max-w-md'}`}
+        >
+          <div className="mb-10 flex items-center justify-between gap-4">
+            <Link to="/" className="inline-block">
+              <Logo dark={false} />
+            </Link>
+            <button
+              type="button"
+              onClick={goBack}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-4 py-2 text-sm font-medium text-ink hover:bg-white"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+              Back
+            </button>
+          </div>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">{title}</h1>
           {intro && <p className="mt-2 text-slate-600">{intro}</p>}
           {!isSupabaseConfigured && (
             <Notice tone="warning" className="mt-5">
               Accounts are not available yet because the website has not been connected to its database yet.
             </Notice>
           )}
-          <div className="mt-6">{children}</div>
+          <div className="mt-8">{children}</div>
+          <p className="mt-10 text-center text-sm text-slate-600">
+            <Link to="/privacy-policy" className="hover:text-ink">Privacy</Link>
+            <span aria-hidden> · </span>
+            <Link to="/terms" className="hover:text-ink">Terms</Link>
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

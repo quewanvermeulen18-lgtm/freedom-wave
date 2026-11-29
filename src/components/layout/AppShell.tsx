@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ExternalLink, LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { requireSupabase } from '../../lib/supabase';
 
@@ -49,9 +49,6 @@ export function AppShell({ links, title, footer }: { links: ShellLink[]; title: 
       </nav>
       <div className="space-y-1 border-t border-white/10 p-3">
         {footer}
-        <Link to="/" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white">
-          <ExternalLink className="size-4.5" /> View website
-        </Link>
         <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white">
           <LogOut className="size-4.5" /> Log out
         </button>

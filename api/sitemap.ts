@@ -4,14 +4,8 @@
  */
 /** Pages included in the XML sitemap (published service-area pages are added from the database). */
 const STATIC_PAGES: { path: string; priority: string; changefreq: string }[] = [
-  { path: '/', priority: '1.0', changefreq: 'weekly' },
-  { path: '/packages', priority: '0.9', changefreq: 'weekly' },
-  { path: '/coverage', priority: '0.9', changefreq: 'weekly' },
+  // The site opens on the login page; only the enquiry form and legal pages are public.
   { path: '/check-availability', priority: '0.9', changefreq: 'monthly' },
-  { path: '/free-wifi-test', priority: '0.8', changefreq: 'monthly' },
-  { path: '/referral-programme', priority: '0.6', changefreq: 'monthly' },
-  { path: '/about', priority: '0.6', changefreq: 'monthly' },
-  { path: '/contact', priority: '0.6', changefreq: 'monthly' },
   { path: '/privacy-policy', priority: '0.2', changefreq: 'yearly' },
   { path: '/terms', priority: '0.2', changefreq: 'yearly' },
 ];
@@ -38,18 +32,9 @@ export function buildSitemap(siteUrl: string, areas: { slug: string; updated_at?
 
 
 export async function GET(): Promise<Response> {
-  const env = process.env;
-  const site = (env.VITE_SITE_URL || 'https://example.com').replace(/\/$/, '');
-  const url = (env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || '').trim().replace(/\/$/, '');
-  const key = (env.VITE_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
-  let areas: { slug: string; updated_at?: string | null }[] = [];
-  if (url && key) {
-    const headers: Record<string, string> = { apikey: key };
-    if (key.split('.').length === 3) headers.authorization = `Bearer ${key}`; // legacy anon JWT key
-    const res = await fetch(`${url}/rest/v1/service_areas?select=slug,updated_at&published=eq.true&order=city,suburb`, { headers });
-    if (res.ok) areas = (await res.json()) as typeof areas;
-  }
-  return new Response(buildSitemap(site, areas), {
+  const site = (process.env.VITE_SITE_URL || 'https://example.com').replace(/\/$/, '');
+  // Area pages are switched off while the public website is hidden, so none are listed.
+  return new Response(buildSitemap(site, []), {
     headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=0, s-maxage=3600' },
   });
 }

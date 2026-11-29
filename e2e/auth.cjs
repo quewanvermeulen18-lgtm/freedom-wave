@@ -112,15 +112,11 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.getByRole('button', { name: 'Send reset link' }).click();
   await p.getByText('reset link is on its way').waitFor();
 
-  step('contact form');
+  step('contact page is hidden; the message API still works');
   await p.goto(BASE + '/contact');
-  await p.waitForTimeout(2600);
-  await p.getByLabel('Your name').fill('Sipho');
-  await p.getByLabel('Email address').fill('sipho@test.co.za');
-  await p.getByLabel('How can we help?').fill('Do you cover Florida Park?');
-  await p.locator('input[type=checkbox]').check();
-  await p.getByRole('button', { name: 'Send message' }).click();
-  await p.getByText('your message has been received').waitFor({ timeout: 15000 });
+  await p.waitForURL(BASE + '/');
+  const msg = await stack.call('submitContactMessage', { name: 'Sipho', email: 'sipho@test.co.za', message: 'Do you cover Florida Park?', popiaConsent: true, elapsedMs: 5000 });
+  assert(msg.result && !msg.error, 'contact message saved through the API');
 
   step('guard: logged out user to /dashboard');
   const p2 = await b.newPage();

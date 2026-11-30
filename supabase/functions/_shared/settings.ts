@@ -140,7 +140,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 
 export const DEFAULT_BOOKING_SETTINGS: BookingSettings = {
   enabled: true,
-  workingDays: [1, 2, 3, 4, 5, 6],
+  workingDays: [0, 6], // weekends only (Sunday = 0, Saturday = 6); admins can change this in Settings
   timeSlots: ['08:00', '10:00', '12:00', '14:00', '16:00'],
   capacityPerSlot: 1,
   minDaysAhead: 1,

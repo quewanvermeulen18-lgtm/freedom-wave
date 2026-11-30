@@ -90,6 +90,8 @@ const router = createBrowserRouter([
           { path: 'notifications', element: s(<AdminNotifications />) },
         ],
       },
+      // The referral page uses the same look as the sign-in page, so it sits outside the public header and footer.
+      { path: 'ref/:code', element: s(<ReferralLanding />) },
       {
         element: <PublicLayout />,
         children: [
@@ -101,7 +103,6 @@ const router = createBrowserRouter([
           { path: 'referral-programme', element: <Navigate to="/" replace /> },
           { path: 'contact', element: <Navigate to="/" replace /> },
           { path: 'check-availability', element: s(<CheckAvailability />) },
-          { path: 'ref/:code', element: s(<ReferralLanding />) },
           { path: 'privacy-policy', element: s(<PrivacyPolicy />) },
           { path: 'terms', element: s(<Terms />) },
           { path: ':slug', element: <Navigate to="/" replace /> },

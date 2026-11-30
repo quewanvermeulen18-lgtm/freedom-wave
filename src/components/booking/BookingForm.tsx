@@ -189,7 +189,7 @@ export function BookingForm({
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button type="submit" size="lg" loading={busy} className="sm:flex-1">Request my free test</Button>
-        <Button type="button" variant="ghost" className="border border-slate-200" onClick={onCancel}>Not right now</Button>
+        <Button type="button" variant="ghost" className="border-2 border-ink bg-white/70 hover:bg-ink hover:text-white" onClick={onCancel}>Not right now</Button>
       </div>
     </form>
   );

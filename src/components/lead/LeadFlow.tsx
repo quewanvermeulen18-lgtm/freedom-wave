@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CalendarCheck, CheckCircle2, PartyPopper, Wifi } from 'lucide-react';
 import { LeadForm, type LeadResult } from './LeadForm';
 import { Modal } from '../ui/Modal';
@@ -16,7 +16,20 @@ type Stage = 'form' | 'prompt' | 'booking' | 'booked' | 'declined';
  * Complete enquiry journey used on the referral landing page and the Check Availability page:
  * lead form -> "book your free WiFi test?" pop-up -> booking interface or "not right now".
  */
-export function LeadFlow({ referralCode, source, packageInterest, autoBook }: { referralCode: string | null; source: string; packageInterest?: string; autoBook?: boolean }) {
+export function LeadFlow({
+  referralCode,
+  source,
+  packageInterest,
+  autoBook,
+  formHeading,
+}: {
+  referralCode: string | null;
+  source: string;
+  packageInterest?: string;
+  autoBook?: boolean;
+  /** Shown above the form only, so it disappears once the visitor moves on to booking. */
+  formHeading?: ReactNode;
+}) {
   const s = useSettings();
   const [stage, setStage] = useState<Stage>('form');
   const [lead, setLead] = useState<LeadResult | null>(null);
@@ -38,7 +51,12 @@ export function LeadFlow({ referralCode, source, packageInterest, autoBook }: { 
   }
 
   if (stage === 'form') {
-    return <LeadForm referralCode={referralCode} source={source} packageInterest={packageInterest} onSubmitted={onSubmitted} submitLabel={autoBook ? 'Continue to booking' : 'Check availability'} />;
+    return (
+      <>
+        {formHeading}
+        <LeadForm referralCode={referralCode} source={source} packageInterest={packageInterest} onSubmitted={onSubmitted} submitLabel={autoBook ? 'Continue to booking' : 'Check availability'} />
+      </>
+    );
   }
 
   return (
@@ -55,7 +73,7 @@ export function LeadFlow({ referralCode, source, packageInterest, autoBook }: { 
                 <WhatsappIcon className="size-4" /> Chat on WhatsApp
               </a>
             )}
-            <Button variant="ghost" className="border border-slate-200" onClick={() => setStage('booking')}>Actually, book my free test</Button>
+            <Button variant="ghost" className="border-2 border-ink bg-white/70 hover:bg-ink hover:text-white" onClick={() => setStage('booking')}>Actually, book my free test</Button>
           </div>
         </div>
       )}
@@ -83,7 +101,7 @@ export function LeadFlow({ referralCode, source, packageInterest, autoBook }: { 
           <h2 className="mt-5 text-2xl font-semibold">{booking ? 'Booking request received!' : 'We already have your booking'}</h2>
           {booking ? (
             <>
-              <div className="mx-auto mt-5 max-w-sm rounded-2xl bg-mist p-5 text-left">
+              <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-left">
                 <p className="text-sm text-slate-500">Booking confirmation number</p>
                 <p className="font-mono text-2xl font-semibold text-ink">{booking.bookingId}</p>
                 <p className="mt-3 flex items-center gap-2 text-sm text-slate-700"><CalendarCheck className="size-4 text-brand" aria-hidden />{formatSlot(booking.preferredDate, booking.preferredTime)}</p>
@@ -96,7 +114,7 @@ export function LeadFlow({ referralCode, source, packageInterest, autoBook }: { 
             <p className="mt-3 text-slate-600">You already have a free WiFi test booking request with us. Our team will be in touch to confirm it.</p>
           )}
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <ButtonLink to="/" variant="ghost" className="border border-slate-200">Log in</ButtonLink>
+            <ButtonLink to="/" variant="ghost" className="border-2 border-ink bg-white/70 hover:bg-ink hover:text-white">Log in</ButtonLink>
             <ButtonLink to="/register">Create an account & refer friends</ButtonLink>
           </div>
         </div>
@@ -115,7 +133,7 @@ export function LeadFlow({ referralCode, source, packageInterest, autoBook }: { 
           <p className="mt-5 text-lg font-semibold">Would you like to book your FREE WiFi test?</p>
           <div className="mt-6 grid gap-3">
             <Button size="lg" onClick={() => setStage('booking')}>YES, BOOK MY FREE TEST</Button>
-            <Button size="lg" variant="ghost" className="border border-slate-200" onClick={notNow}>NOT RIGHT NOW</Button>
+            <Button size="lg" variant="ghost" className="border-2 border-ink bg-white/70 hover:bg-ink hover:text-white" onClick={notNow}>NOT RIGHT NOW</Button>
           </div>
         </div>
       </Modal>

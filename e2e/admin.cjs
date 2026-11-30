@@ -88,8 +88,8 @@ async function fillLead(p, o) {
   await vp.goto(`${BASE}/ref/${ref.referralCode}`);
   await vp.getByText('Your invitation has been applied.').waitFor({ timeout: 15000 });
   await fillLead(vp, { first: 'Lerato', last: 'Nkosi', email: 'lerato@test.co.za', phone: '0721234567' });
-  await vp.getByRole('button', { name: 'Check availability' }).click();
-  await vp.getByRole('button', { name: 'YES, BOOK MY FREE TEST' }).click();
+  // The referral page goes straight to booking (no "would you like to book?" pop-up).
+  await vp.getByRole('button', { name: 'Book my free test' }).click();
   await vp.getByText('Preferred date', { exact: true }).waitFor();
   const firstTime = vp.locator('[aria-label="Preferred time"] button:not([disabled])').first();
   const chosenTime = await firstTime.innerText();

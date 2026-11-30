@@ -40,15 +40,15 @@ export default function ReferralLanding() {
       title="Hi there! Let's see if we can help."
       intro={
         <>
-          A friend thought {s.businessName} could be a good fit for you. We just need your contact details and address so our team can assist you and check
-          whether you qualify. <strong className="font-semibold text-ink">You're not signing up for anything.</strong>
+          A friend thought {s.businessName} could be a good fit for you. We just need your contact details and address so our team can assist you, check whether
+          you qualify and book your free WiFi test. <strong className="font-semibold text-ink">You're not signing up for anything.</strong>
         </>
       }
       topAction={false}
     >
       <Seo title="You've been invited" description={`A friend referred you to ${s.businessName}. Leave your contact details and our team will check whether you qualify.`} noindex path="/referral-programme" />
       <ul className="-mt-2 mb-8 flex flex-wrap gap-2 text-sm text-slate-700">
-        {['No account or sign-up needed', 'No obligation', 'Friendly local team'].map((t) => (
+        {['Free WiFi signal test', 'No account or sign-up needed', 'No obligation'].map((t) => (
           <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-3 py-1">
             <CheckCircle2 className="size-4 text-brand" aria-hidden />
             {t}
@@ -67,7 +67,14 @@ export default function ReferralLanding() {
             <LeadFlow
               referralCode={state === 'valid' ? code : null}
               source="referral"
-              formHeading={<h2 className="mb-5 text-xl font-semibold text-ink">Your contact details</h2>}
+              autoBook
+              submitLabel="Book my free test"
+              formHeading={
+                <>
+                  <h2 className="mb-1 text-xl font-semibold text-ink">Book your free WiFi test</h2>
+                  <p className="mb-5 text-sm text-slate-500">Step 1 of 2: your contact details. Next, you pick a date on the calendar.</p>
+                </>
+              }
             />
           </>
         )}

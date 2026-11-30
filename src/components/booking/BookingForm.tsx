@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { CalendarDays, Clock, Loader2, MapPin } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Loader2, MapPin } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { CheckboxField, TextArea } from '../ui/Field';
 import { Notice } from '../ui/Notice';
@@ -26,6 +26,79 @@ function dayLabel(iso: string) {
     month: d.toLocaleDateString('en-ZA', { month: 'short' }),
     long: d.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' }),
   };
+}
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const pad = (n: number) => String(n).padStart(2, '0');
+const isoOf = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
+
+/** Month calendar: only days the team has open slots on can be picked; the rest are greyed out. */
+function DateCalendar({ days, value, onChange }: { days: Availability['days']; value: string; onChange: (iso: string) => void }) {
+  const open = useMemo(() => new Map(days.map((d) => [d.date, d.slots.some((s) => s.available)])), [days]);
+  const months = useMemo(() => {
+    const keys = [...new Set(days.map((d) => d.date.slice(0, 7)))].sort();
+    return keys.map((k) => ({ y: Number(k.slice(0, 4)), m: Number(k.slice(5, 7)) - 1 }));
+  }, [days]);
+  const [idx, setIdx] = useState(() => Math.max(0, months.findIndex((mo) => value.startsWith(`${mo.y}-${pad(mo.m + 1)}`))));
+  const cur = months[Math.min(idx, months.length - 1)];
+  if (!cur) return null;
+  const first = new Date(cur.y, cur.m, 1);
+  const lead = (first.getDay() + 6) % 7; // Monday first
+  const count = new Date(cur.y, cur.m + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
+  const title = first.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' });
+  const navBtn = 'grid size-9 place-items-center rounded-full border border-slate-200 bg-white text-ink transition hover:border-brand disabled:invisible';
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <button type="button" className={navBtn} onClick={() => setIdx((i) => i - 1)} disabled={idx <= 0} aria-label="Previous month">
+          <ChevronLeft className="size-4" aria-hidden />
+        </button>
+        <p className="font-display font-semibold text-ink" aria-live="polite">{title}</p>
+        <button type="button" className={navBtn} onClick={() => setIdx((i) => i + 1)} disabled={idx >= months.length - 1} aria-label="Next month">
+          <ChevronRight className="size-4" aria-hidden />
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-500" aria-hidden>
+        {WEEKDAYS.map((w) => <span key={w} className="py-1">{w}</span>)}
+      </div>
+      <div className="mt-1 grid grid-cols-7 gap-1" role="radiogroup" aria-label="Preferred date">
+        {cells.map((d, i) => {
+          if (d === null) return <span key={`blank-${i}`} />;
+          const iso = isoOf(cur.y, cur.m, d);
+          const known = open.has(iso);
+          const available = open.get(iso) === true;
+          const selected = iso === value;
+          return (
+            <button
+              key={iso}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={`${dayLabel(iso).long}${known && !available ? ' (fully booked)' : !known ? ' (not available)' : ''}`}
+              disabled={!available}
+              onClick={() => onChange(iso)}
+              className={`h-10 w-full rounded-xl text-sm font-semibold sm:h-11 transition sm:text-base ${
+                selected
+                  ? 'bg-brand text-white shadow-[var(--shadow-glow)]'
+                  : available
+                    ? 'bg-brand-50 text-ink hover:bg-brand hover:text-white'
+                    : known
+                      ? 'cursor-not-allowed text-slate-300 line-through'
+                      : 'cursor-not-allowed text-slate-300'
+              }`}
+            >
+              {d}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+        <span className="inline-block size-3 rounded bg-brand-50 ring-1 ring-brand/30" aria-hidden /> Days with open times
+      </p>
+    </div>
+  );
 }
 
 export function BookingForm({
@@ -116,34 +189,14 @@ export function BookingForm({
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <fieldset className="min-w-0">
         <legend className="label flex items-center gap-2"><CalendarDays className="size-4 text-brand" aria-hidden /> Preferred date</legend>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="radiogroup" aria-label="Preferred date">
-          {avail.days.map((d) => {
-            const full = !d.slots.some((s) => s.available);
-            const l = dayLabel(d.date);
-            const selected = d.date === date;
-            return (
-              <button
-                key={d.date}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={`${l.long}${full ? ' (fully booked)' : ''}`}
-                disabled={full}
-                onClick={() => {
-                  setDate(d.date);
-                  setTime('');
-                }}
-                className={`flex w-16 shrink-0 flex-col items-center rounded-2xl border px-2 py-2.5 text-center transition ${
-                  selected ? 'border-brand bg-brand text-white shadow-[var(--shadow-glow)]' : full ? 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through' : 'border-slate-200 bg-white hover:border-brand'
-                }`}
-              >
-                <span className="text-xs">{l.dow}</span>
-                <span className="font-display text-xl font-semibold">{l.day}</span>
-                <span className="text-xs">{l.month}</span>
-              </button>
-            );
-          })}
-        </div>
+        <DateCalendar
+          days={avail.days}
+          value={date}
+          onChange={(d) => {
+            setDate(d);
+            setTime('');
+          }}
+        />
       </fieldset>
 
       {day && (

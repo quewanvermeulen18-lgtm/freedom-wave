@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, PartyPopper, Wifi } from 'lucide-react';
 import { LeadForm, type LeadResult } from './LeadForm';
 import { Modal } from '../ui/Modal';
@@ -21,6 +21,7 @@ export function LeadFlow({
   packageInterest,
   autoBook,
   formHeading,
+  submitLabel,
 }: {
   referralCode: string | null;
   source: string;
@@ -28,11 +29,18 @@ export function LeadFlow({
   autoBook?: boolean;
   /** Shown above the form only, so it disappears once the visitor moves on to booking. */
   formHeading?: ReactNode;
+  /** Wording of the form's main button. */
+  submitLabel?: string;
 }) {
   const s = useSettings();
   const [stage, setStage] = useState<Stage>('form');
   const [lead, setLead] = useState<LeadResult | null>(null);
   const [booking, setBooking] = useState<BookingResult | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  // On a phone the next step starts below the fold, so bring it into view when the step changes.
+  useEffect(() => {
+    if (stage === 'booking' || stage === 'booked' || stage === 'declined') top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [stage]);
   const wa = whatsappLink(s.contact.whatsapp, lead ? `Hi ${s.businessName}, I submitted an availability enquiry (ref ${lead.leadId}) and would like to chat about internet in my area.` : undefined);
 
   function onSubmitted(r: LeadResult) {
@@ -53,13 +61,13 @@ export function LeadFlow({
     return (
       <>
         {formHeading}
-        <LeadForm referralCode={referralCode} source={source} packageInterest={packageInterest} onSubmitted={onSubmitted} submitLabel={autoBook ? 'Continue to booking' : 'Check availability'} />
+        <LeadForm referralCode={referralCode} source={source} packageInterest={packageInterest} onSubmitted={onSubmitted} submitLabel={submitLabel ?? (autoBook ? 'Continue to booking' : 'Check availability')} />
       </>
     );
   }
 
   return (
-    <div aria-live="polite">
+    <div aria-live="polite" ref={top} className="scroll-mt-6">
       {stage === 'declined' && (
         <div className="text-center">
           <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-brand-50 text-brand"><CheckCircle2 className="size-8" aria-hidden /></div>

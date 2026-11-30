@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Loader2, MapPin } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { CalendarDays, Clock, Loader2, MapPin } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { CheckboxField, TextArea } from '../ui/Field';
 import { Notice } from '../ui/Notice';
@@ -28,75 +28,147 @@ function dayLabel(iso: string) {
   };
 }
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const pad = (n: number) => String(n).padStart(2, '0');
-const isoOf = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const mondayFirst = (dow: number) => (dow + 6) % 7;
 
-/** Month calendar: only days the team has open slots on can be picked; the rest are greyed out. */
+/**
+ * Calendar that only has columns for the days the team works (e.g. just Sat and Sun),
+ * one row per week, so it never shows rows of greyed-out days.
+ */
 function DateCalendar({ days, value, onChange }: { days: Availability['days']; value: string; onChange: (iso: string) => void }) {
-  const open = useMemo(() => new Map(days.map((d) => [d.date, d.slots.some((s) => s.available)])), [days]);
-  const months = useMemo(() => {
-    const keys = [...new Set(days.map((d) => d.date.slice(0, 7)))].sort();
-    return keys.map((k) => ({ y: Number(k.slice(0, 4)), m: Number(k.slice(5, 7)) - 1 }));
+  const { columns, weeks } = useMemo(() => {
+    const dow = (iso: string) => new Date(`${iso}T12:00:00`).getDay();
+    const columns = [...new Set(days.map((d) => dow(d.date)))].sort((x, y) => mondayFirst(x) - mondayFirst(y));
+    const weeks = new Map<string, Record<number, Availability['days'][number]>>();
+    for (const d of days) {
+      const dt = new Date(`${d.date}T12:00:00`);
+      dt.setDate(dt.getDate() - mondayFirst(dt.getDay())); // the Monday of that week
+      const key = dt.toISOString().slice(0, 10);
+      weeks.set(key, { ...(weeks.get(key) ?? {}), [dow(d.date)]: d });
+    }
+    return { columns, weeks: [...weeks.values()] };
   }, [days]);
-  const [idx, setIdx] = useState(() => Math.max(0, months.findIndex((mo) => value.startsWith(`${mo.y}-${pad(mo.m + 1)}`))));
-  const cur = months[Math.min(idx, months.length - 1)];
-  if (!cur) return null;
-  const first = new Date(cur.y, cur.m, 1);
-  const lead = (first.getDay() + 6) % 7; // Monday first
-  const count = new Date(cur.y, cur.m + 1, 0).getDate();
-  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
-  const title = first.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' });
-  const navBtn = 'grid size-9 place-items-center rounded-full border border-slate-200 bg-white text-ink transition hover:border-brand disabled:invisible';
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <button type="button" className={navBtn} onClick={() => setIdx((i) => i - 1)} disabled={idx <= 0} aria-label="Previous month">
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>
-        <p className="font-display font-semibold text-ink" aria-live="polite">{title}</p>
-        <button type="button" className={navBtn} onClick={() => setIdx((i) => i + 1)} disabled={idx >= months.length - 1} aria-label="Next month">
-          <ChevronRight className="size-4" aria-hidden />
-        </button>
+      <div className="grid gap-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-500" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }} aria-hidden>
+        {columns.map((c) => <span key={c}>{DOW[c]}</span>)}
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-500" aria-hidden>
-        {WEEKDAYS.map((w) => <span key={w} className="py-1">{w}</span>)}
+      <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Preferred date">
+        {weeks.flatMap((w, wi) =>
+          columns.map((c) => {
+            const d = w[c];
+            if (!d) return <span key={`${wi}-${c}`} />;
+            const l = dayLabel(d.date);
+            const available = d.slots.some((x) => x.available);
+            const selected = d.date === value;
+            return (
+              <button
+                key={d.date}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={`${l.long}${available ? '' : ' (fully booked)'}`}
+                disabled={!available}
+                onClick={() => onChange(d.date)}
+                className={`flex flex-col items-center rounded-xl py-2.5 transition ${
+                  selected
+                    ? 'bg-brand text-white shadow-[var(--shadow-glow)]'
+                    : available
+                      ? 'bg-brand-50 text-ink hover:bg-brand hover:text-white'
+                      : 'cursor-not-allowed bg-slate-50 text-slate-300 line-through'
+                }`}
+              >
+                <span className="font-display text-xl font-semibold leading-tight">{l.day}</span>
+                <span className="text-xs">{l.month}</span>
+              </button>
+            );
+          }),
+        )}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1" role="radiogroup" aria-label="Preferred date">
-        {cells.map((d, i) => {
-          if (d === null) return <span key={`blank-${i}`} />;
-          const iso = isoOf(cur.y, cur.m, d);
-          const known = open.has(iso);
-          const available = open.get(iso) === true;
-          const selected = iso === value;
+    </div>
+  );
+}
+
+const ROW = 44; // height of one row in the time wheel, in px
+
+/** iOS-style scroll wheel for the time: scroll (or tap) and the time in the middle band is the one chosen. */
+function TimeWheel({ slots, value, onChange }: { slots: { time: string; available: boolean }[]; value: string; onChange: (t: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const timer = useRef(0);
+  const [centre, setCentre] = useState(() => Math.max(0, slots.findIndex((s) => s.time === value || (!value && s.available))));
+
+  const scrollTo = (i: number, smooth = true) => ref.current?.scrollTo({ top: i * ROW, behavior: smooth ? 'smooth' : 'auto' });
+
+  // Start on the chosen time, or the first open one.
+  useEffect(() => {
+    const i = Math.max(0, slots.findIndex((s) => (value ? s.time === value : s.available)));
+    scrollTo(i, false);
+    setCentre(i);
+    if (!value && slots[i]?.available) onChange(slots[i].time);
+  }, [slots]);
+
+  function onScroll() {
+    window.clearTimeout(timer.current);
+    const el = ref.current;
+    if (!el) return;
+    const i = Math.min(slots.length - 1, Math.max(0, Math.round(el.scrollTop / ROW)));
+    setCentre(i);
+    timer.current = window.setTimeout(() => {
+      // Settled on a full slot: move to the nearest open one.
+      if (!slots[i].available) {
+        let best = -1;
+        for (let d = 1; d < slots.length && best < 0; d++) {
+          if (slots[i + d]?.available) best = i + d;
+          else if (slots[i - d]?.available) best = i - d;
+        }
+        if (best >= 0) scrollTo(best);
+        return;
+      }
+      if (slots[i].time !== value) onChange(slots[i].time);
+    }, 120);
+  }
+
+  return (
+    <div className="relative mx-auto max-w-xs rounded-2xl border border-slate-200 bg-white">
+      <div aria-hidden className="pointer-events-none absolute inset-x-3 rounded-xl bg-brand-50 ring-1 ring-brand/30" style={{ top: ROW, height: ROW }} />
+      <div
+        ref={ref}
+        onScroll={onScroll}
+        role="radiogroup"
+        aria-label="Preferred time"
+        className="relative snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{
+          height: ROW * 3,
+          paddingBlock: ROW,
+          maskImage: 'linear-gradient(to bottom, transparent, black 35%, black 65%, transparent)',
+          WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 35%, black 65%, transparent)',
+        }}
+      >
+        {slots.map((s, i) => {
+          const selected = i === centre && s.available;
           return (
             <button
-              key={iso}
+              key={s.time}
               type="button"
               role="radio"
-              aria-checked={selected}
-              aria-label={`${dayLabel(iso).long}${known && !available ? ' (fully booked)' : !known ? ' (not available)' : ''}`}
-              disabled={!available}
-              onClick={() => onChange(iso)}
-              className={`h-10 w-full rounded-xl text-sm font-semibold sm:h-11 transition sm:text-base ${
-                selected
-                  ? 'bg-brand text-white shadow-[var(--shadow-glow)]'
-                  : available
-                    ? 'bg-brand-50 text-ink hover:bg-brand hover:text-white'
-                    : known
-                      ? 'cursor-not-allowed text-slate-300 line-through'
-                      : 'cursor-not-allowed text-slate-300'
+              aria-checked={s.time === value}
+              disabled={!s.available}
+              onClick={() => {
+                scrollTo(i);
+                onChange(s.time);
+              }}
+              className={`flex w-full snap-center items-center justify-center font-display tabular-nums transition-all ${
+                selected ? 'text-2xl font-semibold text-ink' : s.available ? 'text-lg text-slate-500' : 'text-lg text-slate-300 line-through'
               }`}
+              style={{ height: ROW }}
             >
-              {d}
+              {s.time}
+              {!s.available && <span className="sr-only"> (unavailable)</span>}
             </button>
           );
         })}
       </div>
-      <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-        <span className="inline-block size-3 rounded bg-brand-50 ring-1 ring-brand/30" aria-hidden /> Days with open times
-      </p>
     </div>
   );
 }
@@ -202,24 +274,8 @@ export function BookingForm({
       {day && (
         <fieldset className="min-w-0">
           <legend className="label flex items-center gap-2"><Clock className="size-4 text-brand" aria-hidden /> Preferred time on {dayLabel(day.date).long}</legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Preferred time">
-            {day.slots.map((s) => (
-              <button
-                key={s.time}
-                type="button"
-                role="radio"
-                aria-checked={time === s.time}
-                disabled={!s.available}
-                onClick={() => setTime(s.time)}
-                className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
-                  time === s.time ? 'border-brand bg-brand text-white' : s.available ? 'border-slate-200 bg-white hover:border-brand' : 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through'
-                }`}
-              >
-                {s.time}
-                {!s.available && <span className="sr-only"> (unavailable)</span>}
-              </button>
-            ))}
-          </div>
+          <TimeWheel key={day.date} slots={day.slots} value={time} onChange={setTime} />
+          <p className="mt-2 text-center text-xs text-slate-500">Scroll to choose a time. Crossed-out times are already taken.</p>
         </fieldset>
       )}
 

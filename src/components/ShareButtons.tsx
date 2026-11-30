@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { Check, Copy, Share2 } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { Button } from './ui/Button';
-import { FacebookIcon, WhatsappIcon } from './ui/BrandIcons';
-import { facebookShareUrl, referralShareMessage, whatsappShareUrl } from '../lib/referral';
+import { WhatsappIcon } from './ui/BrandIcons';
+import { referralShareMessage, whatsappShareUrl } from '../lib/referral';
 import { useSettings } from '../hooks/useSiteData';
+import { call } from '../lib/api';
 
-export function CopyButton({ text, label = 'Copy link', className = '' }: { text: string; label?: string; className?: string }) {
+/** Tells the server the customer shared their link, so the admin can see it. Never blocks the share itself. */
+function trackShare(channel: 'whatsapp' | 'copy') {
+  call('trackShare', { channel }).catch(() => undefined);
+}
+
+export function CopyButton({ text, label = 'Copy link', className = '', onCopied }: { text: string; label?: string; className?: string; onCopied?: () => void }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
@@ -20,6 +26,7 @@ export function CopyButton({ text, label = 'Copy link', className = '' }: { text
       ta.remove();
     }
     setCopied(true);
+    onCopied?.();
     setTimeout(() => setCopied(false), 2000);
   }
   return (
@@ -30,29 +37,22 @@ export function CopyButton({ text, label = 'Copy link', className = '' }: { text
   );
 }
 
+/** The two ways to share a referral link: WhatsApp and Copy link. */
 export function ShareButtons({ link }: { link: string }) {
   const s = useSettings();
   const message = referralShareMessage(link, s.businessName);
-  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <CopyButton text={link} />
-      <a className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-[15px] font-semibold text-[#073b1d] transition hover:bg-[#1fbd5a]" href={whatsappShareUrl(message)} target="_blank" rel="noopener noreferrer">
-        <WhatsappIcon className="size-4" /> WhatsApp
-      </a>
-      <a className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1877F2] px-5 py-2.5 text-[15px] font-semibold text-white transition hover:bg-[#0f63d1]" href={facebookShareUrl(link)} target="_blank" rel="noopener noreferrer">
-        <FacebookIcon className="size-4" /> Facebook
-      </a>
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => {
-          if (canShare) navigator.share({ title: s.businessName, text: message, url: link }).catch(() => undefined);
-          else window.location.href = `mailto:?subject=${encodeURIComponent(`Check out ${s.businessName}`)}&body=${encodeURIComponent(message)}`;
-        }}
+    <div className="grid gap-3 sm:grid-cols-2">
+      <a
+        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-[15px] font-semibold text-[#073b1d] transition hover:bg-[#1fbd5a]"
+        href={whatsappShareUrl(message)}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => trackShare('whatsapp')}
       >
-        <Share2 className="size-4" aria-hidden /> {canShare ? 'More options' : 'Email'}
-      </Button>
+        <WhatsappIcon className="size-4" /> Send on WhatsApp
+      </a>
+      <CopyButton text={link} onCopied={() => trackShare('copy')} />
     </div>
   );
 }

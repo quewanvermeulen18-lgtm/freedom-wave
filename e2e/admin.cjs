@@ -86,7 +86,7 @@ async function fillLead(p, o) {
   const vp = await vctx.newPage();
   vp.on('pageerror', (e) => errs.push(e.message));
   await vp.goto(`${BASE}/ref/${ref.referralCode}`);
-  await vp.getByText(`Referral code ${ref.referralCode} applied`).waitFor({ timeout: 15000 });
+  await vp.getByText('Your invitation has been applied.').waitFor({ timeout: 15000 });
   await fillLead(vp, { first: 'Lerato', last: 'Nkosi', email: 'lerato@test.co.za', phone: '0721234567' });
   await vp.getByRole('button', { name: 'Check availability' }).click();
   await vp.getByRole('button', { name: 'YES, BOOK MY FREE TEST' }).click();

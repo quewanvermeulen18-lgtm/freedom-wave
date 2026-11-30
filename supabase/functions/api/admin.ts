@@ -1,7 +1,7 @@
 import { LEAD_STATUSES, REWARD_STATUSES, type LeadStatus } from '../_shared/domain.ts';
 import { cleanText, isValidEmail, normalizeEmail } from '../_shared/validation.ts';
 import { setAuthBanned } from './customers.ts';
-import { actorOf, applyLeadChange, audit, authAdmin, env, HttpError, queueNotification, rateLimit, requireAdmin, requireAuth, sql, type Ctx, type NotificationEvent } from './lib.ts';
+import { actorOf, applyLeadChange, audit, authAdmin, env, HttpError, queueNotification, rateLimit, requireAdmin, requireAuth, sql, type Ctx, type NotificationEvent, type Row } from './lib.ts';
 
 /**
  * Bootstrap: a signed-in user whose CONFIRMED email is on the admin list becomes an administrator.
@@ -99,6 +99,7 @@ export async function adminProcessDeletion(ctx: Ctx) {
   if (!u) throw new HttpError('not-found', 'Customer not found.');
   await sql`update referral_codes set active = false where code = ${u.referralCode}`;
   await sql`delete from admins where uid = ${uid}`;
+  await sql`delete from customer_activity where uid = ${uid}`;
   await authAdmin(`users/${uid}`, { method: 'DELETE' });
   await audit(a, 'customer.deleted', uid, { customerId: u.customerId });
   return { ok: true };
@@ -114,4 +115,18 @@ export async function adminUpdateReward(ctx: Ctx) {
   if (!r) throw new HttpError('not-found', 'Reward not found.');
   await audit(a, 'reward.updated', rewardId, { status });
   return { ok: true };
+}
+
+/** Admin: everything a customer has done (activity timeline) plus their last login, for the customer view. */
+export async function adminCustomerActivity(ctx: Ctx) {
+  await requireAdmin(ctx);
+  const uid = String(ctx.data?.uid ?? '');
+  if (!/^[0-9a-f-]{36}$/i.test(uid)) throw new HttpError('invalid-argument', 'Invalid request.');
+  const [login] = await sql`select last_sign_in_at, email_confirmed_at from auth.users where id = ${uid}`;
+  const activity = await sql`select type, detail, at from customer_activity where uid = ${uid} order by at desc limit 300`;
+  return {
+    lastSignInAt: login?.lastSignInAt ?? null,
+    emailConfirmedAt: login?.emailConfirmedAt ?? null,
+    activity: activity.map((a: Row) => ({ type: a.type, detail: a.detail, at: a.at })),
+  };
 }

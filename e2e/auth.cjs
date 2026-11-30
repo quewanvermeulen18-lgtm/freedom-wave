@@ -69,7 +69,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   const link = (mail.Text || mail.HTML).match(/https?:\/\/[^\s"<>]+verify\?[^\s"<>]+/)[0].replace(/&amp;/g, '&');
   await p.goto(link);
   await p.waitForURL('**/dashboard**', { timeout: 15000 });
-  await p.getByText('Customer ID').waitFor();
+  await p.getByRole('heading', { name: 'Share your referral link' }).waitFor();
+  assert((await p.getByText('Customer ID').count()) === 0, 'customer ID is not shown to the customer');
   await p.waitForTimeout(500);
   console.log('dashboard text:', (await p.locator('main').innerText()).slice(0, 300).replace(/\n/g, ' | '));
   await p.screenshot({ path: OUT + '/dash.png', fullPage: true });

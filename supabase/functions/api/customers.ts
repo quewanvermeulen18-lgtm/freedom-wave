@@ -1,6 +1,6 @@
 import { formatCustomerId, formatReferralCode, type RegistrationInput } from '../_shared/domain.ts';
 import { cleanText, isValidEmail, normalizeEmail, normalizeSaPhone, sanitizeAddress, validateRegistration } from '../_shared/validation.ts';
-import { asJson, assertHuman, authAdmin, firstErrorMessage, HttpError, queueNotification, randomToken, rateLimit, requireAuth, sql, type Ctx } from './lib.ts';
+import { asJson, assertHuman, authAdmin, firstErrorMessage, HttpError, logActivity, queueNotification, randomToken, rateLimit, requireAuth, sql, type Ctx } from './lib.ts';
 
 type RegistrationData = Partial<RegistrationInput> & { marketingConsent?: boolean; popiaConsent?: boolean };
 
@@ -23,7 +23,7 @@ export async function completeRegistration(ctx: Ctx) {
   if (input.popiaConsent !== true) throw new HttpError('invalid-argument', 'Please accept the privacy notice to create an account.');
   await rateLimit(`register:${uid}`, 10, 3600);
 
-  return await sql.begin(async (tx) => {
+  const out = await sql.begin(async (tx) => {
     // Serialise concurrent calls for the same user.
     await tx`select pg_advisory_xact_lock(hashtext(${uid}))`;
     const [again] = await tx`select customer_id, referral_code from customers where uid = ${uid}`;
@@ -49,6 +49,8 @@ export async function completeRegistration(ctx: Ctx) {
     })}`;
     return { customerId, referralCode, created: true };
   });
+  if (out.created) await logActivity(uid, 'registered');
+  return out;
 }
 
 /** Customers update their own profile. Customer ID, referral code, status and statistics can never be changed here. */
@@ -71,6 +73,19 @@ export async function updateProfile(ctx: Ctx) {
     ...(typeof input.marketingConsent === 'boolean' ? { marketingConsent: input.marketingConsent } : {}),
     updatedAt: new Date(),
   })} where uid = ${uid}`;
+  await logActivity(uid, 'profile_updated');
+  return { ok: true };
+}
+
+/** Customer shared their referral link (WhatsApp or copied it). Counted so the admin can see who is sharing. */
+export async function trackShare(ctx: Ctx) {
+  const { uid } = requireAuth(ctx);
+  const channel = ctx.data?.channel === 'whatsapp' ? 'whatsapp' : ctx.data?.channel === 'copy' ? 'copy' : null;
+  if (!channel) throw new HttpError('invalid-argument', 'Unknown share option.');
+  await rateLimit(`share:${uid}`, 60, 3600);
+  const [u] = await sql`update customers set share_count = share_count + 1, last_shared_at = now()
+    where uid = ${uid} and account_status = 'active' returning uid`;
+  if (u) await logActivity(uid, 'link_shared', { channel });
   return { ok: true };
 }
 
@@ -83,6 +98,7 @@ export async function requestAccountDeletion(ctx: Ctx) {
       deletion_request = ${asJson({ reason, requestedAt: new Date().toISOString() })}, updated_at = now()
     where uid = ${uid} returning customer_id`;
   if (!u) throw new HttpError('not-found', 'Profile not found.');
+  await logActivity(uid, 'deletion_requested', { reason });
   await queueNotification({ event: 'account.deletion_requested', audience: 'admin', refs: { uid }, summary: `Account deletion requested by ${u.customerId}` });
   return { ok: true };
 }
@@ -90,8 +106,9 @@ export async function requestAccountDeletion(ctx: Ctx) {
 /** Lets a customer withdraw a deletion request they made by mistake. */
 export async function cancelAccountDeletion(ctx: Ctx) {
   const { uid } = requireAuth(ctx);
-  await sql`update customers set account_status = 'active', deletion_request = null, updated_at = now()
-    where uid = ${uid} and account_status = 'deletion_requested'`;
+  const [u] = await sql`update customers set account_status = 'active', deletion_request = null, updated_at = now()
+    where uid = ${uid} and account_status = 'deletion_requested' returning uid`;
+  if (u) await logActivity(uid, 'deletion_cancelled');
   return { ok: true };
 }
 

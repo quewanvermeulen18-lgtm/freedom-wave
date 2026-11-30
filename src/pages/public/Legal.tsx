@@ -36,6 +36,7 @@ export function PrivacyPolicy() {
             <li><strong>Free WiFi test bookings:</strong> your preferred date and time, notes you provide and confirmation of the property address.</li>
             <li><strong>Customer accounts:</strong> the details above, plus your login email. Passwords are handled by our authentication provider and are never stored by us in readable form.</li>
             <li><strong>Referrals:</strong> the referral code used and which customer referred you. If you were referred, the person who referred you can see your first name, the initial of your surname and the progress of your enquiry, but never your contact details or address.</li>
+            <li><strong>Account activity:</strong> when you share your referral link (WhatsApp or copy), when someone opens it, the referrals it brings in, profile changes and your last login. We use this to run the referral programme and prevent abuse. It is deleted together with your account.</li>
             <li><strong>Technical information:</strong> limited technical data (such as a one-way hashed IP address) used to prevent spam and abuse, and website analytics if enabled.</li>
           </ul>
           <h2>2. Why we collect it</h2>

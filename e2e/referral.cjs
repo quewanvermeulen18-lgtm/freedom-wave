@@ -26,7 +26,7 @@ async function fillLead(p, o) {
 
   console.log('STEP referral link -> navigate away -> submit on check-availability');
   await p.goto(`${BASE}/ref/${ref.referralCode}`);
-  await p.getByText(`Referral code ${ref.referralCode} applied`).waitFor({ timeout: 15000 });
+  await p.getByText('Your invitation has been applied.').waitFor({ timeout: 15000 });
   await p.screenshot({ path: OUT + '/ref-landing.png', fullPage: true });
   await p.goto(`${BASE}/about`);
   await p.goto(`${BASE}/packages`);
@@ -47,6 +47,14 @@ async function fillLead(p, o) {
   assert(!('email' in r1) && !('phone' in r1), 'referral record has no contact details');
   const visits = (await emu.get(`users/${ref.uid}`)).linkVisits;
   assert(visits === 1, `referral link visit counted (${visits})`);
+
+  console.log('STEP sharing is tracked and shown to the admin as activity');
+  assert((await emu.call('trackShare', { channel: 'whatsapp' }, ref.idToken)).result, 'WhatsApp share recorded');
+  assert((await emu.call('trackShare', { channel: 'copy' }, ref.idToken)).result, 'copy recorded');
+  assert((await emu.call('trackShare', { channel: 'facebook' }, ref.idToken)).error, 'unknown share option rejected');
+  assert((await emu.get(`users/${ref.uid}`)).shareCount === 2, 'share count is 2');
+  const types = (await emu.listActivity(ref.uid)).map((a) => a.type);
+  assert(['registered', 'link_opened', 'referral_received', 'link_shared'].every((t) => types.includes(t)), `activity recorded: ${types.join(', ')}`);
 
   console.log('STEP duplicate submission (same email+phone, different referral code) keeps original attribution');
   const other = await emu.makeCustomer('other@test.co.za', 'Other');

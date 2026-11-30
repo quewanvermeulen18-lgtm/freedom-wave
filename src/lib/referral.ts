@@ -11,7 +11,3 @@ export function referralShareMessage(link: string, businessName = 'Freedom Wave'
 export function whatsappShareUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
-
-export function facebookShareUrl(link: string): string {
-  return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`;
-}

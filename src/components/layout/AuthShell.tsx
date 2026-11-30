@@ -28,8 +28,8 @@ export function AuthShell({
   extraWide?: boolean;
   /** Small label shown above the title, e.g. "Personal invitation". */
   eyebrow?: ReactNode;
-  /** Replaces the Back button in the top-right corner of the panel. */
-  topAction?: ReactNode;
+  /** Replaces the Back button in the top-right corner of the panel; false shows nothing there. */
+  topAction?: ReactNode | false;
   showDatabaseNotice?: boolean;
 }) {
   const navigate = useNavigate();
@@ -50,7 +50,7 @@ export function AuthShell({
             <Link to="/" className="inline-block">
               <Logo dark={false} />
             </Link>
-            {topAction ?? (
+            {topAction === false ? null : topAction ?? (
               <button
                 type="button"
                 onClick={goBack}

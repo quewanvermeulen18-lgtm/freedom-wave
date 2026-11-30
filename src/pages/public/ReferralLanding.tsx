@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, Gift, Loader2, LogIn } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { CheckCircle2, Gift, Loader2 } from 'lucide-react';
 import { Seo } from '../../components/Seo';
 import { LeadFlow } from '../../components/lead/LeadFlow';
 import { Notice } from '../../components/ui/Notice';
@@ -37,18 +37,18 @@ export default function ReferralLanding() {
       extraWide
       showDatabaseNotice={false}
       eyebrow={<><Gift className="size-4 text-brand" aria-hidden /> Personal invitation</>}
-      title={`Discover Better Internet With ${s.businessName}.`}
-      intro={`You've been referred to ${s.businessName}. Complete the form below to check whether our internet services are available at your address.`}
-      topAction={
-        <Link to="/" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-4 py-2 text-sm font-medium text-ink hover:bg-white">
-          <LogIn className="size-4" aria-hidden />
-          Log in
-        </Link>
+      title="Hi there! Let's see if we can help."
+      intro={
+        <>
+          A friend thought {s.businessName} could be a good fit for you. We just need your contact details and address so our team can assist you and check
+          whether you qualify. <strong className="font-semibold text-ink">You're not signing up for anything.</strong>
+        </>
       }
+      topAction={false}
     >
-      <Seo title="Discover Better Internet With Freedom Wave" description={`You've been referred to ${s.businessName}. Check internet availability at your address and book a free WiFi test.`} noindex path="/referral-programme" />
+      <Seo title="You've been invited" description={`A friend referred you to ${s.businessName}. Leave your contact details and our team will check whether you qualify.`} noindex path="/referral-programme" />
       <ul className="-mt-2 mb-8 flex flex-wrap gap-2 text-sm text-slate-700">
-        {['Quick availability check', 'Free, no-obligation WiFi signal test', 'Friendly local team'].map((t) => (
+        {['No account or sign-up needed', 'No obligation', 'Friendly local team'].map((t) => (
           <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-3 py-1">
             <CheckCircle2 className="size-4 text-brand" aria-hidden />
             {t}
@@ -67,7 +67,7 @@ export default function ReferralLanding() {
             <LeadFlow
               referralCode={state === 'valid' ? code : null}
               source="referral"
-              formHeading={<h2 className="mb-5 text-xl font-semibold text-ink">Check availability at your address</h2>}
+              formHeading={<h2 className="mb-5 text-xl font-semibold text-ink">Your contact details</h2>}
             />
           </>
         )}

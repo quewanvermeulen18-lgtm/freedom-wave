@@ -1,14 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { CalendarCheck, CheckCircle2, PartyPopper, Wifi } from 'lucide-react';
+import { CheckCircle2, PartyPopper, Wifi } from 'lucide-react';
 import { LeadForm, type LeadResult } from './LeadForm';
 import { Modal } from '../ui/Modal';
-import { Button, ButtonLink } from '../ui/Button';
+import { Button } from '../ui/Button';
 import { WhatsappIcon } from '../ui/BrandIcons';
 import { BookingForm, type BookingResult } from '../booking/BookingForm';
 import { call } from '../../lib/api';
 import { whatsappLink } from '../../lib/contact';
 import { useSettings } from '../../hooks/useSiteData';
-import { formatSlot } from '../../lib/slots';
 
 type Stage = 'form' | 'prompt' | 'booking' | 'booked' | 'declined';
 
@@ -66,7 +65,6 @@ export function LeadFlow({
           <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-brand-50 text-brand"><CheckCircle2 className="size-8" aria-hidden /></div>
           <h2 className="mt-5 text-2xl font-semibold">No problem!</h2>
           <p className="mt-3 text-slate-600">Our team can contact you to discuss internet availability in your area.</p>
-          {lead && <p className="mt-2 text-sm text-slate-500">Your enquiry reference: <span className="font-mono font-semibold text-ink">{lead.leadId}</span></p>}
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             {wa && (
               <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 font-semibold text-[#073b1d] hover:bg-[#1fbd5a]">
@@ -98,25 +96,17 @@ export function LeadFlow({
       {stage === 'booked' && (
         <div className="text-center">
           <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-emerald-50 text-emerald-600"><PartyPopper className="size-8" aria-hidden /></div>
-          <h2 className="mt-5 text-2xl font-semibold">{booking ? 'Booking request received!' : 'We already have your booking'}</h2>
-          {booking ? (
-            <>
-              <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-left">
-                <p className="text-sm text-slate-500">Booking confirmation number</p>
-                <p className="font-mono text-2xl font-semibold text-ink">{booking.bookingId}</p>
-                <p className="mt-3 flex items-center gap-2 text-sm text-slate-700"><CalendarCheck className="size-4 text-brand" aria-hidden />{formatSlot(booking.preferredDate, booking.preferredTime)}</p>
-              </div>
-              <p className="mx-auto mt-5 max-w-md text-slate-600">
-                <strong>Please note:</strong> this is a booking <strong>request</strong>. It is only final once our team confirms it with you by phone, WhatsApp or email.
-              </p>
-            </>
-          ) : (
-            <p className="mt-3 text-slate-600">You already have a free WiFi test booking request with us. Our team will be in touch to confirm it.</p>
+          <h2 className="mt-5 text-2xl font-semibold">Thank you{lead?.firstName ? `, ${lead.firstName}` : ''}!</h2>
+          <p className="mx-auto mt-3 max-w-md text-slate-600">
+            {booking
+              ? 'We have received your request for a free WiFi test. Our team will contact you by phone, WhatsApp or email to confirm the date and time.'
+              : 'You already have a free WiFi test request with us. Our team will be in touch to confirm it.'}
+          </p>
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 font-semibold text-[#073b1d] hover:bg-[#1fbd5a]">
+              <WhatsappIcon className="size-4" /> Questions? Chat on WhatsApp
+            </a>
           )}
-          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <ButtonLink to="/" variant="ghost" className="border-2 border-ink bg-white/70 hover:bg-ink hover:text-white">Log in</ButtonLink>
-            <ButtonLink to="/register">Create an account & refer friends</ButtonLink>
-          </div>
         </div>
       )}
 

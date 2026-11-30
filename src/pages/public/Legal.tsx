@@ -112,27 +112,34 @@ export function Terms() {
             These terms apply to your use of the {s.businessName} website operated by {name}
             {reg}. By using this website you agree to these terms.
           </p>
-          <h2>1. Availability checks</h2>
+          <h2 id="your-details">1. Your details when you check availability</h2>
+          <p>
+            When you fill in our availability form, {s.businessName} uses your name, contact details and address only to assist you: to check whether our
+            internet services are available at your address and whether you qualify, to contact you about your enquiry, and to arrange a free WiFi test if you
+            ask for one. If you came to us through a customer's referral link, we also record that you were referred by that customer. We do not sell your
+            information. You can withdraw your consent at any time by contacting us. Our <Link to="/privacy-policy">Privacy Policy</Link> explains your rights.
+          </p>
+          <h2>2. Availability checks</h2>
           <p>
             Submitting an availability enquiry does not guarantee that service is available at your address. Availability is confirmed only after our team has
             reviewed your enquiry and, where needed, completed a WiFi signal test.
           </p>
-          <h2>2. Free WiFi test bookings</h2>
+          <h2>3. Free WiFi test bookings</h2>
           <ul>
             <li>A booking made online is a request until our team confirms it.</li>
             <li>We may need to reschedule a booking and will contact you if so.</li>
             <li>The free WiFi test carries no cost and no obligation to buy a service.</li>
             <li>An adult must be present at the property during the test.</li>
           </ul>
-          <h2>3. Packages and pricing</h2>
+          <h2>4. Packages and pricing</h2>
           <p>Packages, speeds and prices shown on this website may change. The terms of your service agreement apply to any service you sign up for.</p>
-          <h2>4. Customer accounts</h2>
+          <h2>5. Customer accounts</h2>
           <ul>
             <li>You must provide accurate information and keep your password secure.</li>
             <li>We may suspend accounts that are used fraudulently or in breach of these terms.</li>
             <li>You may request deletion of your account at any time from your dashboard.</li>
           </ul>
-          <h2>5. Referral programme</h2>
+          <h2>6. Referral programme</h2>
           <ul>
             <li>Each customer receives a unique referral code that cannot be changed or transferred.</li>
             <li>Self-referrals, duplicate enquiries and referrals obtained through spam or misleading claims do not qualify.</li>
@@ -143,18 +150,18 @@ export function Terms() {
             </li>
             <li>Our decision on the validity of a referral is final, subject to applicable law.</li>
           </ul>
-          <h2>6. Acceptable use</h2>
+          <h2>7. Acceptable use</h2>
           <p>You may not misuse this website, submit false information, attempt to access other people's information, or interfere with its security.</p>
-          <h2>7. Liability</h2>
+          <h2>8. Liability</h2>
           <p>
             To the extent permitted by law, including the Consumer Protection Act, we are not liable for indirect losses arising from use of this website.
             Nothing in these terms limits rights you have under South African law.
           </p>
-          <h2>8. Privacy</h2>
+          <h2>9. Privacy</h2>
           <p>
             Our <Link to="/privacy-policy">Privacy Policy</Link> explains how we handle your personal information.
           </p>
-          <h2>9. Governing law</h2>
+          <h2>10. Governing law</h2>
           <p>These terms are governed by the laws of the Republic of South Africa.</p>
         </article>
       </Section>

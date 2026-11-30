@@ -1,6 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
 import { AddressFields } from '../AddressFields';
 import { CheckboxField, Honeypot, TextField } from '../ui/Field';
 import { Button } from '../ui/Button';
@@ -84,19 +83,16 @@ export function LeadForm({
       </div>
       <AddressFields value={f} onChange={patch} errors={errors} />
       <div className="space-y-3 rounded-2xl bg-mist p-4">
-        <p className="flex gap-2 text-xs leading-relaxed text-slate-600">
-          <ShieldCheck className="size-4 shrink-0 text-brand" aria-hidden />
-          <span>
-            <strong>Privacy notice:</strong> {s.businessName} collects these details to check internet availability at your address, contact you about your
-            enquiry and arrange a free WiFi test if you request one{referralCode ? ', and to record that you were referred by an existing customer' : ''}. We do not
-            sell your information. See our <Link to="/privacy-policy" target="_blank" className="text-brand underline">Privacy Policy</Link>.
-          </span>
-        </p>
         <CheckboxField
           checked={f.popiaConsent}
           onChange={(e) => patch({ popiaConsent: e.target.checked })}
           error={errors.popiaConsent}
-          label={<>I consent to {s.businessName} processing my personal information for this enquiry. <span className="text-red-500">*</span></>}
+          label={
+            <>
+              I consent to {s.businessName} using my details to assist me, as set out in the{' '}
+              <Link to="/terms#your-details" target="_blank" className="text-brand underline">Terms and Conditions</Link>. <span className="text-red-500">*</span>
+            </>
+          }
         />
         <CheckboxField
           checked={f.marketingConsent}

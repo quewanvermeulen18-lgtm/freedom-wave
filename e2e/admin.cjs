@@ -88,8 +88,8 @@ async function fillLead(p, o) {
   await vp.goto(`${BASE}/ref/${ref.referralCode}`);
   await vp.getByText('Your invitation has been applied.').waitFor({ timeout: 15000 });
   await fillLead(vp, { first: 'Lerato', last: 'Nkosi', email: 'lerato@test.co.za', phone: '0721234567' });
-  await vp.getByRole('button', { name: 'Check availability' }).click();
-  await vp.getByRole('button', { name: 'YES, BOOK MY FREE TEST' }).click();
+  // The referral page goes straight to booking (no "would you like to book?" pop-up).
+  await vp.getByRole('button', { name: 'Book my free test' }).click();
   await vp.getByText('Preferred date', { exact: true }).waitFor();
   const firstTime = vp.locator('[aria-label="Preferred time"] button:not([disabled])').first();
   const chosenTime = await firstTime.innerText();
@@ -98,11 +98,13 @@ async function fillLead(p, o) {
   await vp.getByLabel('Additional notes (optional)').fill('Gate code 1234');
   assert(!(await vp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'no horizontal overflow on mobile booking');
   await vp.screenshot({ path: OUT + '/booking.png', fullPage: true });
+  // Visitors no longer see a confirmation number, so read it from the booking response for the admin steps below.
+  const bookingRes = vp.waitForResponse((r) => r.url().includes('/createBooking') && r.request().method() === 'POST');
   await vp.getByRole('button', { name: 'Request my free test' }).click();
-  await vp.getByText('Booking request received!').waitFor({ timeout: 15000 });
-  const bookingId = await vp.locator('.font-mono.text-2xl').innerText();
-  assert(/^FWB-\d{6}$/.test(bookingId), `confirmation number shown ${bookingId}`);
-  assert(await vp.getByText('this is a booking').count() > 0, 'request-until-confirmed message shown');
+  const bookingId = (await (await bookingRes).json()).result.bookingId;
+  assert(/^FWB-\d{6}$/.test(bookingId), `booking created ${bookingId}`);
+  await vp.getByText('We have received your request for a free WiFi test').waitFor({ timeout: 15000 });
+  assert(await vp.getByText(bookingId).count() === 0, 'no confirmation number shown to the visitor');
   await vp.screenshot({ path: OUT + '/booked.png', fullPage: true });
 
   console.log('STEP same slot now unavailable for next visitor');

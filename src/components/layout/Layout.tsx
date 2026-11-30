@@ -8,7 +8,16 @@ export function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     if (hash) {
-      document.getElementById(hash.slice(1))?.scrollIntoView();
+      // The page may still be loading, so keep looking for the anchor for up to two seconds.
+      let tries = 0;
+      const find = () => {
+        const el = document.getElementById(hash.slice(1));
+        if (el) el.scrollIntoView();
+        else if (tries++ < 40) timer = window.setTimeout(find, 50);
+      };
+      let timer = 0;
+      find();
+      return () => window.clearTimeout(timer);
     } else {
       window.scrollTo(0, 0);
     }

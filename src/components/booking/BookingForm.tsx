@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { CalendarDays, Clock, Loader2, MapPin } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { CheckboxField, TextArea } from '../ui/Field';
@@ -26,6 +26,151 @@ function dayLabel(iso: string) {
     month: d.toLocaleDateString('en-ZA', { month: 'short' }),
     long: d.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' }),
   };
+}
+
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const mondayFirst = (dow: number) => (dow + 6) % 7;
+
+/**
+ * Calendar that only has columns for the days the team works (e.g. just Sat and Sun),
+ * one row per week, so it never shows rows of greyed-out days.
+ */
+function DateCalendar({ days, value, onChange }: { days: Availability['days']; value: string; onChange: (iso: string) => void }) {
+  const { columns, weeks } = useMemo(() => {
+    const dow = (iso: string) => new Date(`${iso}T12:00:00`).getDay();
+    const columns = [...new Set(days.map((d) => dow(d.date)))].sort((x, y) => mondayFirst(x) - mondayFirst(y));
+    const weeks = new Map<string, Record<number, Availability['days'][number]>>();
+    for (const d of days) {
+      const dt = new Date(`${d.date}T12:00:00`);
+      dt.setDate(dt.getDate() - mondayFirst(dt.getDay())); // the Monday of that week
+      const key = dt.toISOString().slice(0, 10);
+      weeks.set(key, { ...(weeks.get(key) ?? {}), [dow(d.date)]: d });
+    }
+    return { columns, weeks: [...weeks.values()] };
+  }, [days]);
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="grid gap-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-500" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }} aria-hidden>
+        {columns.map((c) => <span key={c}>{DOW[c]}</span>)}
+      </div>
+      <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Preferred date">
+        {weeks.flatMap((w, wi) =>
+          columns.map((c) => {
+            const d = w[c];
+            if (!d) return <span key={`${wi}-${c}`} />;
+            const l = dayLabel(d.date);
+            const available = d.slots.some((x) => x.available);
+            const selected = d.date === value;
+            return (
+              <button
+                key={d.date}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={`${l.long}${available ? '' : ' (fully booked)'}`}
+                disabled={!available}
+                onClick={() => onChange(d.date)}
+                className={`flex flex-col items-center rounded-xl py-2.5 transition ${
+                  selected
+                    ? 'bg-brand text-white shadow-[var(--shadow-glow)]'
+                    : available
+                      ? 'bg-brand-50 text-ink hover:bg-brand hover:text-white'
+                      : 'cursor-not-allowed bg-slate-50 text-slate-300 line-through'
+                }`}
+              >
+                <span className="font-display text-xl font-semibold leading-tight">{l.day}</span>
+                <span className="text-xs">{l.month}</span>
+              </button>
+            );
+          }),
+        )}
+      </div>
+    </div>
+  );
+}
+
+const ROW = 44; // height of one row in the time wheel, in px
+
+/** iOS-style scroll wheel for the time: scroll (or tap) and the time in the middle band is the one chosen. */
+function TimeWheel({ slots, value, onChange }: { slots: { time: string; available: boolean }[]; value: string; onChange: (t: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const timer = useRef(0);
+  const [centre, setCentre] = useState(() => Math.max(0, slots.findIndex((s) => s.time === value || (!value && s.available))));
+
+  const scrollTo = (i: number, smooth = true) => ref.current?.scrollTo({ top: i * ROW, behavior: smooth ? 'smooth' : 'auto' });
+
+  // Start on the chosen time, or the first open one.
+  useEffect(() => {
+    const i = Math.max(0, slots.findIndex((s) => (value ? s.time === value : s.available)));
+    scrollTo(i, false);
+    setCentre(i);
+    if (!value && slots[i]?.available) onChange(slots[i].time);
+  }, [slots]);
+
+  function onScroll() {
+    window.clearTimeout(timer.current);
+    const el = ref.current;
+    if (!el) return;
+    const i = Math.min(slots.length - 1, Math.max(0, Math.round(el.scrollTop / ROW)));
+    setCentre(i);
+    timer.current = window.setTimeout(() => {
+      // Settled on a full slot: move to the nearest open one.
+      if (!slots[i].available) {
+        let best = -1;
+        for (let d = 1; d < slots.length && best < 0; d++) {
+          if (slots[i + d]?.available) best = i + d;
+          else if (slots[i - d]?.available) best = i - d;
+        }
+        if (best >= 0) scrollTo(best);
+        return;
+      }
+      if (slots[i].time !== value) onChange(slots[i].time);
+    }, 120);
+  }
+
+  return (
+    <div className="relative mx-auto max-w-xs rounded-2xl border border-slate-200 bg-white">
+      <div aria-hidden className="pointer-events-none absolute inset-x-3 rounded-xl bg-brand-50 ring-1 ring-brand/30" style={{ top: ROW, height: ROW }} />
+      <div
+        ref={ref}
+        onScroll={onScroll}
+        role="radiogroup"
+        aria-label="Preferred time"
+        className="relative snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{
+          height: ROW * 3,
+          paddingBlock: ROW,
+          maskImage: 'linear-gradient(to bottom, transparent, black 35%, black 65%, transparent)',
+          WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 35%, black 65%, transparent)',
+        }}
+      >
+        {slots.map((s, i) => {
+          const selected = i === centre && s.available;
+          return (
+            <button
+              key={s.time}
+              type="button"
+              role="radio"
+              aria-checked={s.time === value}
+              disabled={!s.available}
+              onClick={() => {
+                scrollTo(i);
+                onChange(s.time);
+              }}
+              className={`flex w-full snap-center items-center justify-center font-display tabular-nums transition-all ${
+                selected ? 'text-2xl font-semibold text-ink' : s.available ? 'text-lg text-slate-500' : 'text-lg text-slate-300 line-through'
+              }`}
+              style={{ height: ROW }}
+            >
+              {s.time}
+              {!s.available && <span className="sr-only"> (unavailable)</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export function BookingForm({
@@ -116,57 +261,21 @@ export function BookingForm({
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <fieldset className="min-w-0">
         <legend className="label flex items-center gap-2"><CalendarDays className="size-4 text-brand" aria-hidden /> Preferred date</legend>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="radiogroup" aria-label="Preferred date">
-          {avail.days.map((d) => {
-            const full = !d.slots.some((s) => s.available);
-            const l = dayLabel(d.date);
-            const selected = d.date === date;
-            return (
-              <button
-                key={d.date}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={`${l.long}${full ? ' (fully booked)' : ''}`}
-                disabled={full}
-                onClick={() => {
-                  setDate(d.date);
-                  setTime('');
-                }}
-                className={`flex w-16 shrink-0 flex-col items-center rounded-2xl border px-2 py-2.5 text-center transition ${
-                  selected ? 'border-brand bg-brand text-white shadow-[var(--shadow-glow)]' : full ? 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through' : 'border-slate-200 bg-white hover:border-brand'
-                }`}
-              >
-                <span className="text-xs">{l.dow}</span>
-                <span className="font-display text-xl font-semibold">{l.day}</span>
-                <span className="text-xs">{l.month}</span>
-              </button>
-            );
-          })}
-        </div>
+        <DateCalendar
+          days={avail.days}
+          value={date}
+          onChange={(d) => {
+            setDate(d);
+            setTime('');
+          }}
+        />
       </fieldset>
 
       {day && (
         <fieldset className="min-w-0">
           <legend className="label flex items-center gap-2"><Clock className="size-4 text-brand" aria-hidden /> Preferred time on {dayLabel(day.date).long}</legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Preferred time">
-            {day.slots.map((s) => (
-              <button
-                key={s.time}
-                type="button"
-                role="radio"
-                aria-checked={time === s.time}
-                disabled={!s.available}
-                onClick={() => setTime(s.time)}
-                className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
-                  time === s.time ? 'border-brand bg-brand text-white' : s.available ? 'border-slate-200 bg-white hover:border-brand' : 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through'
-                }`}
-              >
-                {s.time}
-                {!s.available && <span className="sr-only"> (unavailable)</span>}
-              </button>
-            ))}
-          </div>
+          <TimeWheel key={day.date} slots={day.slots} value={time} onChange={setTime} />
+          <p className="mt-2 text-center text-xs text-slate-500">Scroll to choose a time. Crossed-out times are already taken.</p>
         </fieldset>
       )}
 
@@ -189,7 +298,7 @@ export function BookingForm({
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button type="submit" size="lg" loading={busy} className="sm:flex-1">Request my free test</Button>
-        <Button type="button" variant="ghost" className="border border-slate-200" onClick={onCancel}>Not right now</Button>
+        <Button type="button" variant="ghost" className="border-2 border-ink bg-white/70 hover:bg-ink hover:text-white" onClick={onCancel}>Not right now</Button>
       </div>
     </form>
   );

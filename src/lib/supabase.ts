@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+// Loaded before the client is created, so it can see sign-in tokens in the address bar before they are removed.
+import './session';
 
 const env = import.meta.env;
 

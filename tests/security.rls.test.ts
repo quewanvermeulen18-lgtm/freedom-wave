@@ -146,3 +146,33 @@ describe('administrators', () => {
     expect((await boss.from('rewards').insert({ reward_id: 'X', customer_uid: ids['alice@test.co.za'], customer_id: 'FW-0001001', referral_id: 'X', reward_type: 'Cash' })).error).not.toBeNull();
   });
 });
+
+describe('database-wide safety', () => {
+  it('has Row Level Security switched on for every table', async () => {
+    const { rows } = await db.query(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity`);
+    expect(rows.map((r) => r.relname)).toEqual([]);
+  });
+
+  it('gives the browser no automatic access to tables or functions added later', async () => {
+    await db.query('create table public.zz_later (id int primary key, secret text)');
+    await db.query(`create function public.zz_later_fn() returns int language sql as 'select 1'`);
+    try {
+      for (const role of ['anon', 'authenticated']) {
+        const { rows } = await db.query(
+          `select has_table_privilege($1, 'public.zz_later', 'select, insert, update, delete') as tbl,
+                  has_function_privilege($1, 'public.zz_later_fn()', 'execute') as fn`,
+          [role],
+        );
+        expect(rows[0], role).toEqual({ tbl: false, fn: false });
+      }
+    } finally {
+      await db.query('drop table public.zz_later; drop function public.zz_later_fn()');
+    }
+  });
+
+  it('does not let the browser run internal database functions', async () => {
+    expect((await alice.rpc('run_data_retention')).error).not.toBeNull();
+    expect((await anon.rpc('run_data_retention')).error).not.toBeNull();
+  });
+});

@@ -63,9 +63,29 @@ export function resolvePublicEnv(all: Record<string, string>): Record<string, st
   return out;
 }
 
+/**
+ * Stops the build if the key meant for the browser is actually a secret key (service_role or sb_secret_...).
+ * A secret key in the website would let anyone bypass every database rule, so it must never be published.
+ */
+export function assertPublicKey(key: string | undefined): void {
+  if (!key) return;
+  if (key.startsWith('sb_secret_')) throw new Error('The Supabase key given to the website is a SECRET key. Use the publishable (or anon) key instead.');
+  const parts = key.split('.');
+  if (parts.length === 3) {
+    let role = '';
+    try {
+      role = JSON.parse(Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')).role ?? '';
+    } catch {
+      /* not a JWT */
+    }
+    if (role && role !== 'anon') throw new Error(`The Supabase key given to the website has the "${role}" role. Use the anon (or publishable) key instead.`);
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const all = loadEnv(mode, process.cwd(), '');
   const publicEnv = resolvePublicEnv(all);
+  assertPublicKey(publicEnv.VITE_SUPABASE_PUBLISHABLE_KEY);
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...publicEnv };
   return {
     plugins: [react(), tailwindcss(), seoPlugin(env)],

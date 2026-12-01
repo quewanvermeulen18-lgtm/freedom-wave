@@ -107,6 +107,27 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.getByRole('button', { name: 'Log in' }).click();
   await p.waitForURL('**/dashboard');
 
+  step('home page never enters the account silently');
+  await p.goto(BASE + '/terms');
+  await p.getByRole('link', { name: 'Home' }).first().click();
+  await p.waitForURL(BASE + '/');
+  await p.getByRole('heading', { name: "You're still signed in" }).waitFor();
+  assert(p.url() === BASE + '/', 'Home from the terms page shows who is signed in instead of opening the account');
+  await p.getByRole('link', { name: 'Continue to my account' }).click();
+  await p.waitForURL('**/dashboard');
+
+  step('idle session ends');
+  await p.evaluate(() => localStorage.setItem('fw-last-active', String(Date.now() - 31 * 60 * 1000)));
+  await p.goto(BASE + '/dashboard');
+  await p.waitForURL('**/login');
+  assert(true, 'a session idle for over 30 minutes must sign in again');
+  await p.goto(BASE + '/');
+  await p.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  await p.getByLabel('Email address').fill('thandi2@test.co.za');
+  await p.locator('input[type=password]').fill('Secret123');
+  await p.getByRole('button', { name: 'Log in' }).click();
+  await p.waitForURL('**/dashboard');
+
   step('password reset');
   await p.goto(BASE + '/reset-password');
   await p.getByLabel('Email address').fill('thandi2@test.co.za');
